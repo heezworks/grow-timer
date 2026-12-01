@@ -16,9 +16,9 @@ class TopGalleryTest {
     }
 
     private fun lineup(looks: List<Look>, pose: Pose = Pose.STAND, cell: Int = 28): Pix {
-        val p = Pix(looks.size * cell, 44)
+        val p = Pix(looks.size * cell, 46)
         for (y in 0 until p.h) for (x in 0 until p.w) p.set(x, y, if (((x / 14) + (y / 14)) % 2 == 0) T.floorA else T.floorB)
-        looks.forEachIndexed { i, l -> val s = Chibi.draw(l, pose); p.shade(i * cell + cell / 2, 40, 7f, 1.8f); p.blit(s, i * cell + (cell - Chibi.W) / 2, 41 - s.h) }
+        looks.forEachIndexed { i, l -> val s = Chibi.draw(l, pose); p.shade(i * cell + cell / 2, 42, 6f, 1.8f); p.blit(s, i * cell + (cell - Chibi.W) / 2, 43 - s.h) }
         return p
     }
 
