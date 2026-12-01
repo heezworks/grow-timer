@@ -9,6 +9,8 @@ data class Activity(
     val sortOrder: Int,
     val archived: Boolean,
     val createdAt: Long,
+    /** 이 앱을 쓰며 처음 시작한 활동인지(재설계 "야심의 숫자": 처음 해 본 사람이 4주 뒤에도 하는지). 사용자가 고른다. */
+    val firstTime: Boolean = false,
 )
 
 enum class Source(val key: String) {

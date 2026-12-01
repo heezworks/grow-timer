@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -68,7 +70,7 @@ import kotlinx.coroutines.launch
 class ActivitiesViewModel(private val g: Graph) : ViewModel() {
     val all: StateFlow<List<Activity>> = g.records.allActivities.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun add(name: String, color: Int) = viewModelScope.launch { g.records.addActivity(name, color, "custom") }
+    fun add(name: String, color: Int, firstTime: Boolean) = viewModelScope.launch { g.records.addActivity(name, color, "custom", firstTime) }
     fun save(a: Activity) = viewModelScope.launch { g.records.updateActivity(a) }
     fun setHidden(a: Activity, hidden: Boolean) = viewModelScope.launch { g.records.setArchived(a, hidden) }
     fun deleteWithRecords(a: Activity) = viewModelScope.launch { g.records.deleteActivityWithRecords(a.id) }
@@ -151,6 +153,7 @@ private fun EditDialog(a: Activity?, vm: ActivitiesViewModel, onDone: () -> Unit
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var name by rememberSaveable { mutableStateOf(a?.name ?: "") }
     var color by rememberSaveable { mutableStateOf(a?.colorIndex ?: vm.all.value.size % ActivityColors.all.size) }
+    var fresh by rememberSaveable { mutableStateOf(a?.firstTime ?: false) }
     var askDelete by remember { mutableStateOf<Long?>(null) }
 
     AlertDialog(
@@ -173,6 +176,10 @@ private fun EditDialog(a: Activity?, vm: ActivitiesViewModel, onDone: () -> Unit
                         ) { ColorDot(i, if (on) 26.dp else 36.dp) }
                     }
                 }
+                Row(Modifier.fillMaxWidth().toggleable(fresh, role = Role.Checkbox) { fresh = it }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(fresh, onCheckedChange = null)
+                    Text(stringResource(R.string.act_first_time), modifier = Modifier.padding(start = 8.dp))
+                }
                 if (a != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!a.archived) TextButton(onClick = { vm.setHidden(a, true); onDone() }) { Text(stringResource(R.string.act_hide)) }
@@ -185,7 +192,7 @@ private fun EditDialog(a: Activity?, vm: ActivitiesViewModel, onDone: () -> Unit
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank(), onClick = {
-                if (a == null) vm.add(name, color) else vm.save(a.copy(name = name.trim(), colorIndex = color))
+                if (a == null) vm.add(name, color, fresh) else vm.save(a.copy(name = name.trim(), colorIndex = color, firstTime = fresh))
                 onDone()
             }) { Text(stringResource(R.string.save)) }
         },

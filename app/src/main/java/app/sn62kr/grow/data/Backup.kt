@@ -22,6 +22,7 @@ data class BackupSettings(
 data class BackupActivity(
     val id: String, val name: String, val colorIndex: Int, val iconKey: String,
     val sortOrder: Int, val archived: Boolean, val createdAt: Long,
+    val firstTime: Boolean = false, // 형식 1에 더한 칸(없으면 false). 옛 파일도 그대로 읽힌다
 )
 
 @Serializable
@@ -60,7 +61,7 @@ object Backup {
         BackupFile.serializer(),
         BackupFile(
             FORMAT, VERSION, now,
-            acts.map { BackupActivity(it.id, it.name, it.colorIndex, it.iconKey, it.sortOrder, it.archived, it.createdAt) },
+            acts.map { BackupActivity(it.id, it.name, it.colorIndex, it.iconKey, it.sortOrder, it.archived, it.createdAt, it.firstTime) },
             sessions.map { BackupSession(it.id, it.activityId, it.startUtc, it.durationSec, it.localDate, it.source.key, it.createdAt, it.updatedAt) },
             settings,
             reviews.map { BackupReview(it.id, it.activityId, it.stars, it.line, it.catalogId, it.title, it.shared, it.createdAt) },
@@ -86,7 +87,7 @@ object Backup {
         if (f.version > VERSION) return Read.Newer
         val valid = f.sessions.filter { it.durationSec in 1..24 * 3600 && it.localDate.length == 10 }
         return Read.Ok(
-            f.activities.map { Activity(it.id, it.name, it.colorIndex, it.iconKey, it.sortOrder, it.archived, it.createdAt) },
+            f.activities.map { Activity(it.id, it.name, it.colorIndex, it.iconKey, it.sortOrder, it.archived, it.createdAt, it.firstTime) },
             valid.map { Session(it.id, it.activityId, it.startUtc, it.durationSec, it.localDate, Source.of(it.source), it.createdAt, it.updatedAt) },
             f.settings,
             f.reviews.filter { it.stars in 1..5 && it.line in 0 until PresetLines.COUNT }

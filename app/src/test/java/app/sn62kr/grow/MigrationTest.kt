@@ -24,4 +24,16 @@ class MigrationTest {
             db.execSQL("INSERT INTO review VALUES ('r','a','preset',5,1,NULL,NULL,1,2)")
         }
     }
+
+    /** 2 → 3(활동에 "처음 해 봐요" 칸): 기록은 그대로, 새 칸은 0. */
+    @Test fun v2ToV3AddsFirstTimeOff() {
+        helper.createDatabase("m3.db", 2).use { db ->
+            db.execSQL("INSERT INTO activity VALUES ('a','기타',0,'instrument',0,0,1)")
+            db.execSQL("INSERT INTO session VALUES ('s','a',1,1800,'2026-11-23','timer',1,1)")
+        }
+        helper.runMigrationsAndValidate("m3.db", 3, true).use { db ->
+            db.query("SELECT firstTime FROM activity WHERE id = 'a'").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+            db.query("SELECT COUNT(*) FROM session").use { c -> c.moveToFirst(); assertEquals(1, c.getInt(0)) }
+        }
+    }
 }

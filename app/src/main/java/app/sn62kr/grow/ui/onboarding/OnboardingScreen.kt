@@ -50,8 +50,8 @@ enum class Preset(val key: String, @StringRes val label: Int) {
 
 class OnboardingViewModel(private val g: Graph) : ViewModel() {
     /** (이름, 아이콘 키) 목록을 고른 순서대로 만든다. 색은 순서대로 돌려 쓴다. */
-    fun finish(chosen: List<Pair<String, String>>, onDone: () -> Unit) = viewModelScope.launch {
-        g.records.addActivities(chosen.mapIndexed { i, (name, icon) -> Triple(name, i, icon) })
+    fun finish(chosen: List<Pair<String, String>>, onDone: () -> Unit, firstTime: Set<String> = emptySet()) = viewModelScope.launch {
+        g.records.addActivities(chosen.mapIndexed { i, (name, icon) -> Triple(name, i, icon) }, firstTime)
         g.settings.setOnboarded()
         onDone()
     }
@@ -66,6 +66,7 @@ fun OnboardingScreen(vm: OnboardingViewModel, onDone: () -> Unit) {
     val custom = rememberSaveable(saver = listSaver()) { mutableStateListOf() }
     var typing by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
+    val fresh = rememberSaveable(saver = listSaver()) { mutableStateListOf() } // 처음 해 보는 것(이름)
 
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -93,13 +94,24 @@ fun OnboardingScreen(vm: OnboardingViewModel, onDone: () -> Unit) {
                 }) { Text(stringResource(R.string.save)) }
             }
         }
+        // 고른 것이 있으면: 그 가운데 처음 해 보는 것을 고른다. 고르지 않아도 된다
+        val chosenNames = Preset.entries.filter { it.key in picked }.map { ctx.getString(it.label) } + custom
+        if (chosenNames.isNotEmpty()) {
+            Text(stringResource(R.string.onboard_first_time), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                chosenNames.forEach { n ->
+                    val on = n in fresh
+                    FilterChip(on, { if (on) fresh.remove(n) else fresh.add(n) }, { Text(n) })
+                }
+            }
+        }
         Text(stringResource(R.string.onboard_later), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         Button(
             enabled = picked.isNotEmpty() || custom.isNotEmpty(),
             onClick = {
                 val list = Preset.entries.filter { it.key in picked }.map { ctx.getString(it.label) to it.key } + custom.map { it to "custom" }
-                vm.finish(list, onDone)
+                vm.finish(list, onDone, fresh.filter { f -> list.any { it.first == f } }.toSet())
             },
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) { Text(stringResource(R.string.onboard_start)) }

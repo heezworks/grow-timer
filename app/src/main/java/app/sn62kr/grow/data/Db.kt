@@ -1,6 +1,7 @@
 package app.sn62kr.grow.data
 
 import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -28,11 +29,12 @@ data class ActivityEntity(
     val sortOrder: Int,
     val archived: Boolean,
     val createdAt: Long,
+    @ColumnInfo(defaultValue = "0") val firstTime: Boolean = false,
 ) {
-    fun toModel() = Activity(id, name, colorIndex, iconKey, sortOrder, archived, createdAt)
+    fun toModel() = Activity(id, name, colorIndex, iconKey, sortOrder, archived, createdAt, firstTime)
 }
 
-fun Activity.toEntity() = ActivityEntity(id, name, colorIndex, iconKey, sortOrder, archived, createdAt)
+fun Activity.toEntity() = ActivityEntity(id, name, colorIndex, iconKey, sortOrder, archived, createdAt, firstTime)
 
 @Entity(tableName = "session", indices = [Index("localDate"), Index("activityId")])
 data class SessionEntity(
@@ -170,10 +172,11 @@ interface ReviewDao {
     suspend fun deleteAll()
 }
 
+// 스키마 3(2026-12-02): 활동에 "처음 해 봐요" 칸(기본 0). 칸을 더하는 것도 자동 이전이 된다.
 // 스키마 2(2026-11-24): 후기 표를 더했다. 표를 더하는 것은 자동 이전이 된다 — 폰에 있는 기록을 지우지 않는다.
 @Database(
-    entities = [ActivityEntity::class, SessionEntity::class, ReviewEntity::class], version = 2, exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [ActivityEntity::class, SessionEntity::class, ReviewEntity::class], version = 3, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class GrowDb : RoomDatabase() {
     abstract fun activities(): ActivityDao

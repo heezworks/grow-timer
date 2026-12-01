@@ -60,10 +60,13 @@ class FlowTest {
         compose.onRoot().captureRoboImage("screenshots/01-onboarding.png")
         compose.onNodeWithText("독서").performClick()
         compose.onNodeWithText("악기").performClick()
+        waitText("이 가운데 처음 해 보는 게 있으면 골라 주세요.")
+        compose.onAllNodesWithText("악기")[1].performClick() // 아래 줄: 처음 해 보는 것
         compose.onNodeWithText("시작").performClick()
         waitFor { done }
-        val names = runBlocking { g.records.allActivities.first().map { it.name } }
-        assertEquals(listOf("독서", "악기"), names)
+        val acts = runBlocking { g.records.allActivities.first() }
+        assertEquals(listOf("독서", "악기"), acts.map { it.name })
+        assertEquals(listOf(false, true), acts.map { it.firstTime })
     }
 
     @Test fun skipMakesDefaultActivity() {

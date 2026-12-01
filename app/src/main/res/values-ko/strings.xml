@@ -217,7 +217,7 @@
     <string name="fr_failed">잘 안 됐어요. 조금 뒤에 다시 해 주세요.</string>
     <string name="fr_desc">친구 %1$s의 테라스.</string>
     <string name="set_signal">앱 개선을 위한 익명 신호</string>
-    <string name="set_signal_note">일주일에 한 번, 설치한 주와 그 주에 시간을 보낸 날 수만 보내요. 누구인지는 알 수 없어요.</string>
+    <string name="set_signal_note">일주일에 한 번, 설치한 주, 그 주에 시간을 보낸 날 수, 그리고 "처음 해 보는 활동이 있는지" 같은 예·아니오 세 개만 보내요. 누구인지는 알 수 없어요.</string>
 
     <string name="review_line_0">시간 가는 줄 몰랐어요.</string>
     <string name="review_line_1">천천히 즐겼어요.</string>
@@ -279,4 +279,6 @@
     <string name="recap_prompt_open">보기</string>
     <string name="recap_prompt_later">나중에</string>
     <string name="recap_open_from_year">이번 주·이번 달 돌아보기</string>
+    <string name="onboard_first_time">이 가운데 처음 해 보는 게 있으면 골라 주세요.</string>
+    <string name="act_first_time">처음 시작해 보는 활동이에요</string>
 </resources>

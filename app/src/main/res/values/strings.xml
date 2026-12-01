@@ -234,7 +234,7 @@
     <string name="fr_failed">Something went wrong. Please try again later.</string>
     <string name="fr_desc">Friend %1$s\'s terrace.</string>
     <string name="set_signal">Anonymous signal to improve the app</string>
-    <string name="set_signal_note">Once a week, we receive only your install week and how many days you spent time. We can\'t tell who you are.</string>
+    <string name="set_signal_note">Once a week, we receive only your install week, how many days you spent time, and three yes/no answers such as whether you\'re trying something new. We can\'t tell who you are.</string>
 
     <!-- 고르기식 후기(D59). 번호는 바꾸지 않는다 — 친구 폰이 번호로 읽는다 -->
     <string name="review_line_0">I lost track of time.</string>
@@ -299,4 +299,6 @@
     <string name="recap_prompt_open">Open</string>
     <string name="recap_prompt_later">Later</string>
     <string name="recap_open_from_year">Look back on this week and month</string>
+    <string name="onboard_first_time">Pick any you\'re trying for the first time.</string>
+    <string name="act_first_time">I\'m new to this one</string>
 </resources>

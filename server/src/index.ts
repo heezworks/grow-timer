@@ -105,10 +105,12 @@ export default {
     if (m === "POST" && path === "/v1/signal") {
       const b = await body(req, 256)
       if (!b || typeof b.installWeek !== "string" || !/^\d{4}-W\d{2}$/.test(b.installWeek) || !isInt(b.daysActive, 0, 7)) return err(400, "bad")
+      const flags = b.flags ?? 0 // 예·아니오 칸(D63 고침). 없으면 0 — 옛 앱도 받는다
+      if (!isInt(flags, 0, 255)) return err(400, "bad")
       const now = new Date()
       const week = isoWeek(now)
-      await env.DB.prepare("INSERT INTO signal VALUES (?1, ?2, ?3, 1) ON CONFLICT DO UPDATE SET n = n + 1")
-        .bind(b.installWeek, week, b.daysActive).run()
+      await env.DB.prepare("INSERT INTO signal2 VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT DO UPDATE SET n = n + 1")
+        .bind(b.installWeek, week, b.daysActive, flags).run()
       return json(200, { ok: true })
     }
 

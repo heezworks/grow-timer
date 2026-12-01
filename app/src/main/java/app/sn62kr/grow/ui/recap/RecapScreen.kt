@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -73,6 +74,10 @@ class RecapViewModel(g: Graph, span0: Span, offset0: Int) : ViewModel() {
         val (from, to) = Recap.range(sp, t, ws, off)
         Recap.of(sp, from, to, all)
     }.stateIn(viewModelScope, stay, null)
+
+    init { // 신호의 "돌아보기를 열었다" 칸(D63 고침): 연 주만 기억한다
+        viewModelScope.launch { g.settings.setRecapOpenedWeek(app.sn62kr.grow.net.Friends.isoWeek(g.clock.today())) }
+    }
 
     fun setSpan(s: Span) { span.value = s; offset.value = 0 }
     fun shift(by: Int) { offset.value = (offset.value - by).coerceAtLeast(0) }

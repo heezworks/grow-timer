@@ -121,5 +121,8 @@ test("익명 신호는 기기 키 없이, 모양만 맞으면", async () => {
     assert.equal((await call(s.base, "POST", "/v1/signal", null, { installWeek: "2026-W48", daysActive: 5 })).status, 200)
     assert.equal((await call(s.base, "POST", "/v1/signal", null, { installWeek: "last week", daysActive: 5 })).status, 400)
     assert.equal((await call(s.base, "POST", "/v1/signal", null, { installWeek: "2026-W48", daysActive: 9 })).status, 400)
+    assert.equal((await call(s.base, "POST", "/v1/signal", null, { installWeek: "2026-W48", daysActive: 2, flags: 5 })).status, 200)
+    assert.equal((await call(s.base, "POST", "/v1/signal", null, { installWeek: "2026-W48", daysActive: 2, flags: 999 })).status, 400)
+    assert.equal((await call(s.base, "POST", "/v1/signal", null, { installWeek: "2026-W48", daysActive: 2, flags: "1" })).status, 400)
   } finally { s.stop() }
 })

@@ -22,7 +22,7 @@ class BackupTest {
     private fun filled(): Graph = testGraph(ctx).also { g ->
         runBlocking {
             g.settings.ensureGardenSeed(); g.settings.setWeekStart(1)
-            val a = g.records.addActivity("기타", 0, "instrument"); val b = g.records.addActivity("독서", 1, "reading")
+            val a = g.records.addActivity("기타", 0, "instrument", firstTime = true); val b = g.records.addActivity("독서", 1, "reading")
             g.reviews.add(b.id, 5, 8, "OL45883W", "The Little Prince", shared = true)
             var d = today.minusDays(400)
             var i = 0
@@ -38,6 +38,7 @@ class BackupTest {
         val res = dst.importBackup(r)
         assertEquals(2, res.activitiesAdded); assertEquals(src.records.snapshot().second.size, res.sessionsAdded); assertEquals(0, res.skipped)
         assertEquals(src.records.daily().first(), dst.records.daily().first()) // 격자가 같다
+        assertEquals(listOf(true, false), dst.records.allActivities.first().map { it.firstTime }) // "처음 해 봐요"도 온다(형식 1에 더한 칸)
         assertEquals(src.settings.gardenSeed.first(), dst.settings.gardenSeed.first()) // 빈 폰이면 정원도 같다
         assertEquals(1, dst.settings.weekStart.first()) // 설정도 온다(S4에서 빠졌던 것)
         assertTrue(dst.settings.isOnboarded.first())

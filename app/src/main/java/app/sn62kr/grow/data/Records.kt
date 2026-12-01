@@ -39,14 +39,15 @@ class Records(private val db: GrowDb, private val clock: () -> Long = System::cu
     fun activityTotals(year: Int): Flow<List<Pair<String, Long>>> =
         sessions.observeActivitySums("$year-01-01", "$year-12-31").map { l -> l.map { it.activityId to it.sec } }
 
-    suspend fun addActivity(name: String, colorIndex: Int, iconKey: String): Activity {
-        val a = Activity(UUID.randomUUID().toString(), name.trim(), colorIndex, iconKey, activities.maxOrder() + 1, false, clock())
+    suspend fun addActivity(name: String, colorIndex: Int, iconKey: String, firstTime: Boolean = false): Activity {
+        val a = Activity(UUID.randomUUID().toString(), name.trim(), colorIndex, iconKey, activities.maxOrder() + 1, false, clock(), firstTime)
         activities.insert(a.toEntity())
         return a
     }
 
-    suspend fun addActivities(list: List<Triple<String, Int, String>>) = db.withTransaction {
-        list.forEach { (n, c, i) -> addActivity(n, c, i) }
+    /** [firstTime]: 처음 해 본다고 고른 이름들. */
+    suspend fun addActivities(list: List<Triple<String, Int, String>>, firstTime: Set<String> = emptySet()) = db.withTransaction {
+        list.forEach { (n, c, i) -> addActivity(n, c, i, n in firstTime) }
     }
 
     suspend fun updateActivity(a: Activity) = activities.update(a.toEntity())

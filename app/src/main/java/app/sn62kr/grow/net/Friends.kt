@@ -89,6 +89,10 @@ class Friends(private val api: FriendApi, private val records: Records, private 
 
     suspend fun list(): Out<FriendList> {
         val k = key() ?: return Out.Failed
+        return listRaw(k).also { if (it is Out.Ok) settings.setFriendCount(it.v.friends.size) } // 신호의 "친구 1명 이상" 칸
+    }
+
+    private suspend fun listRaw(k: String): Out<FriendList> {
         return map(api.call("GET", "/v1/friends", k)) { b ->
             FriendList(
                 b["me"]!!.jsonPrimitive.content,
@@ -171,7 +175,10 @@ class Friends(private val api: FriendApi, private val records: Records, private 
         }.getOrNull()
     }
 
-    /** 익명 주간 신호(D63): 지난주(ISO 주)에 시간을 보낸 날 수. 기기 키·코드를 보내지 않는다. 주 1회. */
+    /**
+     * 익명 주간 신호(D63): 지난주(ISO 주)에 시간을 보낸 날 수 + 예·아니오 칸(D63 고침 2026-12-02). 기기 키·코드를 보내지 않는다. 주 1회.
+     * flags: 1 = 처음 해 보는 활동이 있다, 2 = 친구가 1명 이상, 4 = 지난주에 돌아보기를 열었다.
+     */
     suspend fun signalIfDue() {
         if (!settings.signal.first() || !api.enabled) return
         val today = clock.today()
@@ -181,7 +188,11 @@ class Friends(private val api: FriendApi, private val records: Records, private 
         val lastWeekStart = today.minusWeeks(1).with(java.time.DayOfWeek.MONDAY)
         val daily = records.daily().first()
         val active = (0L..6L).count { (daily[lastWeekStart.plusDays(it)] ?: 0) > 0 }
-        val r = api.call("POST", "/v1/signal", null, buildJsonObject { put("installWeek", settings.installWeek.first() ?: thisWeek); put("daysActive", active) })
+        val lastWeek = isoWeek(lastWeekStart)
+        val flags = (if (records.allActivities.first().any { it.firstTime && !it.archived }) 1 else 0) or
+            (if (settings.friendCount.first() > 0) 2 else 0) or
+            (if (settings.recapOpenedWeek.first() == lastWeek) 4 else 0)
+        val r = api.call("POST", "/v1/signal", null, buildJsonObject { put("installWeek", settings.installWeek.first() ?: thisWeek); put("daysActive", active); put("flags", flags) })
         if (r is FriendApi.Res.Ok) settings.setLastSignalWeek(thisWeek)
     }
 
