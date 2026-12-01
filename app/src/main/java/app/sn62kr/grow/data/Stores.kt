@@ -106,6 +106,11 @@ class SettingsStore(private val ds: DataStore<Preferences>) {
     suspend fun ensureInstallWeek(week: String) = ds.edit { if (it[installWeekKey] == null) it[installWeekKey] = week }
     suspend fun setLastSignalWeek(w: String) = ds.edit { it[lastSignalWeekKey] = w }
 
+    // 돌아보기: 홈의 "지난주 돌아보기" 안내를 열거나 닫은 주(그 주의 첫날). 그 주에는 다시 뜨지 않는다.
+    private val recapSeenKey = stringPreferencesKey("recapSeen")
+    val recapSeen: Flow<String?> = ds.data.map { it[recapSeenKey] }
+    suspend fun setRecapSeen(weekFrom: String) = ds.edit { it[recapSeenKey] = weekFrom }
+
     private val widgetTipKey = booleanPreferencesKey("widgetTipClosed")
     val widgetTipClosed: Flow<Boolean> = ds.data.map { it[widgetTipKey] ?: false }
     suspend fun closeWidgetTip() = ds.edit { it[widgetTipKey] = true }

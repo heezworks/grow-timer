@@ -51,6 +51,9 @@ import app.sn62kr.grow.GrowApp
 import app.sn62kr.grow.ui.activities.ActivitiesScreen
 import app.sn62kr.grow.ui.activities.ActivitiesViewModel
 import app.sn62kr.grow.ui.home.HomeRoute
+import app.sn62kr.grow.ui.recap.RecapScreen
+import app.sn62kr.grow.ui.recap.RecapViewModel
+import app.sn62kr.grow.core.stats.Span
 import app.sn62kr.grow.ui.home.HomeViewModel
 import app.sn62kr.grow.ui.onboarding.OnboardingScreen
 import app.sn62kr.grow.ui.onboarding.OnboardingViewModel
@@ -84,6 +87,8 @@ private object Routes {
     const val ALBUM = "album"
     const val SETTINGS = "settings"
     const val LICENSES = "licenses"
+    const val RECAP = "recap/{span}/{offset}"
+    fun recap(span: Span, offset: Int) = "recap/${span.name}/$offset"
 }
 
 /** 아래 탭: 홈 · 한 해. 친구 탭은 M4b에서(design.md 3절). */
@@ -123,10 +128,11 @@ private fun AppNav(g: Graph) {
             }
         }
         composable(Routes.HOME) {
-            HomeRoute(viewModel { HomeViewModel(g) }, onActivities = { nav.navigate(Routes.SETTINGS) }, onPlant = { nav.navigate(Routes.PLANT) })
+            HomeRoute(viewModel { HomeViewModel(g) }, onActivities = { nav.navigate(Routes.SETTINGS) }, onPlant = { nav.navigate(Routes.PLANT) },
+                onRecap = { nav.navigate(Routes.recap(Span.WEEK, 1)) })
         }
         composable(Routes.YEAR) {
-            YearScreen(viewModel { YearViewModel(g) }, Modifier.statusBarsPadding())
+            YearScreen(viewModel { YearViewModel(g) }, Modifier.statusBarsPadding(), onRecap = { nav.navigate(Routes.recap(Span.WEEK, 0)) })
         }
         composable(Routes.FRIENDS) { FriendsScreen(viewModel { FriendsViewModel(g) }) }
         composable(Routes.PLANT) {
@@ -140,6 +146,11 @@ private fun AppNav(g: Graph) {
                 onActivities = { nav.navigate(Routes.ACTIVITIES) }, onLicenses = { nav.navigate(Routes.LICENSES) })
         }
         composable(Routes.LICENSES) { LicensesScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.RECAP) { e ->
+            val span = Span.valueOf(e.arguments?.getString("span") ?: Span.WEEK.name)
+            val offset = e.arguments?.getString("offset")?.toIntOrNull() ?: 0
+            RecapScreen(viewModel { RecapViewModel(g, span, offset) }, onBack = { nav.popBackStack() })
+        }
         composable(Routes.ACTIVITIES) {
             ActivitiesScreen(viewModel { ActivitiesViewModel(g) }, onBack = { nav.popBackStack() })
         }

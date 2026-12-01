@@ -18,6 +18,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +47,7 @@ import androidx.compose.foundation.clickable
 
 /** "한 해" 탭(spec 2-4). 성적표가 아니라 올해 다녀온 작은 휴가들 — 누적만, 연속 일수·달성률 없음(D22, Q11). */
 @Composable
-fun YearScreen(vm: YearViewModel, modifier: Modifier = Modifier) {
+fun YearScreen(vm: YearViewModel, modifier: Modifier = Modifier, onRecap: () -> Unit = {}) {
     val ctx = LocalContext.current
     val grid by vm.grid.collectAsStateWithLifecycle()
     val year by vm.year.collectAsStateWithLifecycle()
@@ -71,6 +72,9 @@ fun YearScreen(vm: YearViewModel, modifier: Modifier = Modifier) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.year_next))
                 }
             }
+        }
+        item {
+            TextButton(onClick = onRecap, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.recap_open_from_year)) }
         }
         item { WidgetTip(vm) }
         if (years == null) item {

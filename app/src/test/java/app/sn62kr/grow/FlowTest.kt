@@ -15,6 +15,9 @@ import app.sn62kr.grow.ui.home.HomeRoute
 import app.sn62kr.grow.ui.home.HomeViewModel
 import app.sn62kr.grow.ui.onboarding.OnboardingScreen
 import app.sn62kr.grow.ui.onboarding.OnboardingViewModel
+import app.sn62kr.grow.ui.recap.RecapScreen
+import app.sn62kr.grow.ui.recap.RecapViewModel
+import app.sn62kr.grow.core.stats.Span
 import app.sn62kr.grow.ui.theme.GrowTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -134,5 +137,49 @@ class FlowTest {
         androidx.test.espresso.Espresso.pressBack() // 창 닫기 → 멈추기 전으로
         waitFor { runBlocking { g.timerStore.get()?.isPaused == false } }
         assertTrue(runBlocking { g.timerStore.get() != null })
+    }
+
+    @Test fun milestoneWhenCrossingOneHour() {
+        val a = runBlocking { g.records.addActivity("독서", 0, "reading").also { g.records.addManual(it.id, clock.today().minusDays(1), 50 * 60, java.time.ZoneId.of("Asia/Seoul"), clock.today()) } }
+        compose.setContent { AppFrame { HomeRoute(HomeViewModel(g), onActivities = {}) } }
+        waitText("독서")
+        compose.onNodeWithText("시작").performClick()
+        waitText("끝내기")
+        clock.advance(15 * 60_000)
+        compose.onNodeWithText("끝내기").performClick()
+        waitText("독서 · 1시간")
+        compose.onAllNodesWithText("어느새 독서와 1시간을 함께 보냈어요. 다음은 5시간이에요.")[0].assertIsDisplayed()
+        compose.onRoot().captureRoboImage("screenshots/41-milestone.png")
+        compose.onNodeWithText("좋아요").performClick()
+        waitFor { compose.onAllNodesWithText("독서 · 1시간").fetchSemanticsNodes().isEmpty() }
+        assertEquals(a.id, runBlocking { g.records.allChrono.first() }.last().activityId)
+    }
+
+    @Test fun lastWeekPromptOpensOnce() {
+        runBlocking {
+            val a = g.records.addActivity("뜨개질", 1, "knitting")
+            g.records.addManual(a.id, clock.today().minusDays(7), 90 * 60, java.time.ZoneId.of("Asia/Seoul"), clock.today())
+        }
+        var opened = false
+        compose.setContent { AppFrame { HomeRoute(HomeViewModel(g), onActivities = {}, onRecap = { opened = true }) } }
+        waitText("지난주 돌아보기")
+        compose.onNodeWithText("보기").performClick()
+        waitFor { opened }
+        waitFor { compose.onAllNodesWithText("지난주 돌아보기").fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun recapWeek() {
+        runBlocking {
+            val z = java.time.ZoneId.of("Asia/Seoul"); val t = clock.today()
+            val a = g.records.addActivity("기타", 0, "instrument"); val b = g.records.addActivity("독서", 1, "reading")
+            g.records.addManual(a.id, t.minusDays(30), 50 * 60, z, t)     // 이번 주 앞: 이정표 세기용
+            g.records.addManual(a.id, t, 40 * 60, z, t)                    // 1시간을 넘는다
+            g.records.addManual(b.id, t, 25 * 60, z, t)
+        }
+        compose.setContent { AppFrame { RecapScreen(RecapViewModel(g, Span.WEEK, 0), onBack = {}) } }
+        waitText("이번 주")
+        waitText("기타 1시간")
+        compose.onAllNodesWithText(nb("1시간 5분"))[0].assertIsDisplayed()
+        compose.onRoot().captureRoboImage("screenshots/40-recap-week.png")
     }
 }

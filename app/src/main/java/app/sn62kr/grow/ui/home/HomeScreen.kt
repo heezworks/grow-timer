@@ -6,6 +6,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -68,7 +73,7 @@ import java.time.format.FormatStyle
 
 /** 홈. 타이머가 돌고 있으면 타이머 화면이 먼저 나온다(design.md 3절). */
 @Composable
-fun HomeRoute(vm: HomeViewModel, onActivities: () -> Unit, onPlant: () -> Unit = {}) {
+fun HomeRoute(vm: HomeViewModel, onActivities: () -> Unit, onPlant: () -> Unit = {}, onRecap: () -> Unit = {}) {
     val ctx = LocalContext.current
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -94,14 +99,31 @@ fun HomeRoute(vm: HomeViewModel, onActivities: () -> Unit, onPlant: () -> Unit =
     Scaffold(snackbarHost = { SnackbarHost(snack) }) { pad ->
         when (val r = running) {
             is Loaded.Loading -> Box(Modifier.fillMaxSize())
-            is Loaded.Value -> r.v?.let { TimerScreen(vm, it, pad) } ?: HomeScreen(vm, pad, onActivities, onPlant)
+            is Loaded.Value -> r.v?.let { TimerScreen(vm, it, pad) } ?: HomeScreen(vm, pad, onActivities, onPlant, onRecap)
         }
     }
+    val m by vm.milestone.collectAsStateWithLifecycle()
+    m?.let { hit -> MilestoneDialog(hit) { vm.milestone.value = null } }
+}
+
+/** 이정표: "어느새 10시간" — 걸어 놓은 상이 아니라 쌓인 것을 알려 주는 인정. 버튼 하나로 닫는다. */
+@Composable
+private fun MilestoneDialog(hit: MilestoneHit, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.milestone_title, hit.activityName, hit.hours)) },
+        text = {
+            Text(stringResource(R.string.milestone_body, Text.with(ctx, hit.activityName), hit.hours) +
+                (hit.next?.let { " " + stringResource(R.string.milestone_next, it) } ?: ""))
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.milestone_ok)) } },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -> Unit, onPlant: () -> Unit) {
+private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -> Unit, onPlant: () -> Unit, onRecap: () -> Unit) {
     val ctx = LocalContext.current
     val all by vm.activities.collectAsStateWithLifecycle()
     val active = all.filter { !it.archived }
@@ -117,6 +139,8 @@ private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -
     val dbError by vm.dbError.collectAsStateWithLifecycle()
     val seed by vm.gardenSeed.collectAsStateWithLifecycle()
     val daySessions by vm.daySessions.collectAsStateWithLifecycle()
+    val nextMilestone by vm.nextMilestone.collectAsStateWithLifecycle()
+    val recapPrompt by vm.recapPrompt.collectAsStateWithLifecycle()
     val chosen = selected?.takeIf { id -> active.any { it.id == id } } ?: active.firstOrNull()?.id
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Session?>(null) }
@@ -142,6 +166,22 @@ private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -
         if (dbError) item {
             Text(stringResource(R.string.home_db_error), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
+        recapPrompt?.let { rp ->
+            item {
+                // 지난주 돌아보기: 월요일에 한 번 뜨고, 열거나 닫으면 그 주에는 다시 안 뜬다
+                OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+                        Text(stringResource(R.string.recap_prompt_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.recap_prompt_body, Text.duration(ctx, rp.totalSec), pluralStringResource(R.plurals.grid_days, rp.days, rp.days)),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = { vm.closeRecapPrompt(rp.from) }) { Text(stringResource(R.string.recap_prompt_later)) }
+                            TextButton(onClick = { vm.closeRecapPrompt(rp.from); onRecap() }) { Text(stringResource(R.string.recap_prompt_open)) }
+                        }
+                    }
+                }
+            }
+        }
         if (welcomeBack && sessions.isEmpty()) item {
             Text(stringResource(R.string.home_welcome_back), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
         }
@@ -164,6 +204,11 @@ private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -
                     active.forEach { a ->
                         FilterChip(a.id == chosen, { vm.select(a.id) }, { Text(a.name) }, leadingIcon = { ColorDot(a.colorIndex) })
                     }
+                }
+                nextMilestone?.let { (a, n) ->
+                    Text(stringResource(R.string.milestone_next_line, a.name, n.hours, Text.duration(ctx, n.leftSec)),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
                 }
                 FlowRow(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(target == null, { vm.targetMin.value = null }, { Text(stringResource(R.string.home_target_none)) })

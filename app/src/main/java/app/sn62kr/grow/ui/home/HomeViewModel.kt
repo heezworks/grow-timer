@@ -8,6 +8,9 @@ import app.sn62kr.grow.core.model.Session
 import app.sn62kr.grow.core.draw.Pose
 import app.sn62kr.grow.core.garden.Garden
 import app.sn62kr.grow.core.garden.GardenState
+import app.sn62kr.grow.core.stats.Milestones
+import app.sn62kr.grow.core.stats.Recap
+import app.sn62kr.grow.core.stats.Span
 import app.sn62kr.grow.core.stats.Sums
 import app.sn62kr.grow.core.stats.YearGrid
 import app.sn62kr.grow.core.time.Rules
@@ -47,11 +50,18 @@ sealed interface HomeEvent {
     data object DayOver : HomeEvent
 }
 
+/** 이정표에 닿은 순간(재설계 "보상" ①). 한 번 탭으로 닫는다. */
+data class MilestoneHit(val activityName: String, val hours: Int, val next: Int?)
+
+/** 홈의 "지난주 돌아보기" 안내. */
+data class RecapPrompt(val from: LocalDate, val totalSec: Long, val days: Int)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(private val g: Graph) : ViewModel() {
     private val stay = SharingStarted.WhileSubscribed(5_000)
 
     val activities: StateFlow<List<Activity>> = g.records.allActivities.stateIn(viewModelScope, stay, emptyList())
+    val selectedId = MutableStateFlow<String?>(null)
 
     val today: StateFlow<LocalDate> = g.today.stateIn(viewModelScope, SharingStarted.Eagerly, g.clock.today())
 
@@ -74,6 +84,29 @@ class HomeViewModel(private val g: Graph) : ViewModel() {
     val gardenSeed: StateFlow<Long> = g.settings.gardenSeed.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
     private val totalSec: StateFlow<Long> = g.records.totalSec.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
 
+    /** 활동별 모든 기록의 합 — 이정표를 센다. */
+    private val activityTotals: StateFlow<Map<String, Long>> = g.records.activityTotalsAll.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** 고른 활동의 다음 이정표(홈의 작은 줄). */
+    val nextMilestone: StateFlow<Pair<Activity, Milestones.Next>?> = combine(activityTotals, selectedId, activities) { t, sel, acts ->
+        val a = acts.firstOrNull { it.id == sel && !it.archived } ?: acts.firstOrNull { !it.archived } ?: return@combine null
+        Milestones.next(t[a.id] ?: 0L)?.let { a to it }
+    }.stateIn(viewModelScope, stay, null)
+
+    val milestone = MutableStateFlow<MilestoneHit?>(null)
+
+    /** 지난주에 보낸 시간이 있고 아직 열거나 닫지 않았으면 안내한다. 지난주와 견주지 않는다 — 쌓인 것만. */
+    val recapPrompt: StateFlow<RecapPrompt?> = combine(g.records.allChrono, today, g.weekStartFlow, g.settings.recapSeen) { all, t, ws, seen ->
+        val (from, to) = Recap.range(Span.WEEK, t, ws, 1)
+        if (seen == from.toString()) return@combine null
+        Recap.of(Span.WEEK, from, to, all).takeIf { !it.isEmpty }?.let { RecapPrompt(from, it.totalSec, it.days) }
+    }.catch { emit(null) }.stateIn(viewModelScope, stay, null)
+
+    fun closeRecapPrompt(from: LocalDate) = viewModelScope.launch { g.settings.setRecapSeen(from.toString()) }
+
+    private fun hit(activityId: String, before: Long, add: Int): MilestoneHit? =
+        Milestones.crossed(before, before + add)?.let { h -> MilestoneHit(nameOf(activityId), h, Milestones.next(before + add)?.hours) }
+
     /** "나"의 자세: 도는 타이머의 활동, 아니면 고른 활동(Q15). */
     fun poseFor(activityId: String?): Pose = Pose.of(activities.value.firstOrNull { it.id == activityId }?.iconKey)
 
@@ -92,7 +125,6 @@ class HomeViewModel(private val g: Graph) : ViewModel() {
     private val _events = MutableSharedFlow<HomeEvent>(extraBufferCapacity = 4)
     val events = _events.asSharedFlow()
 
-    val selectedId = MutableStateFlow<String?>(null)
     val targetMin = MutableStateFlow<Int?>(null)
 
     private var staleChecked = false
@@ -134,8 +166,12 @@ class HomeViewModel(private val g: Graph) : ViewModel() {
         ask.value = null
         viewModelScope.launch {
             val before = totalSec.value
-            val s = g.timer.finish(sec)
-            if (s != null) _events.emit(HomeEvent.Finished(nameOf(t.activityId), s.durationSec, growth(before, before + s.durationSec)))
+            val actBefore = g.records.recordedSec(t.activityId)
+            val s = g.timer.finish(sec) ?: return@launch
+            // 이정표에 닿았으면 그것만 크게 보여 준다(보상 연출은 한 번에 하나, 탭 한 번 — 보고서 "넣지 않는 것")
+            val m = hit(t.activityId, actBefore, s.durationSec)
+            if (m != null) milestone.value = m
+            else _events.emit(HomeEvent.Finished(nameOf(t.activityId), s.durationSec, growth(before, before + s.durationSec)))
         }
     }
 
@@ -162,8 +198,9 @@ class HomeViewModel(private val g: Graph) : ViewModel() {
     }
 
     fun addManual(activityId: String, date: LocalDate, sec: Int) = viewModelScope.launch {
+        val actBefore = g.records.recordedSec(activityId)
         when (val r = g.records.addManual(activityId, date, sec, g.clock.zone(), g.clock.today())) {
-            is Records.AddResult.Added -> _events.emit(HomeEvent.Added(nameOf(activityId), sec, date))
+            is Records.AddResult.Added -> hit(activityId, actBefore, sec)?.let { milestone.value = it } ?: _events.emit(HomeEvent.Added(nameOf(activityId), sec, date))
             Records.AddResult.OverDay -> _events.emit(HomeEvent.DayOver)
             Records.AddResult.Future -> Unit // 날짜 고르기에서 미래는 못 고른다
         }

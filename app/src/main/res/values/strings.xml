@@ -267,4 +267,36 @@
     <!-- 홈의 상태 문구(spec 2-1). 벌·경고 없음(D23) -->
     <string name="home_welcome_back">Welcome back. Your plant waited for you.</string>
     <string name="home_db_error">Couldn\'t load your records. Please reopen the app. If it keeps happening, you can bring in a backup file from Settings.</string>
+    <!-- Milestones and look-back (redesign 2026-12-02): name what built up. Never compare with last time or say what went down -->
+    <string name="milestone_title">%1$s · %2$d hours</string>
+    <string name="milestone_body">You\'ve spent %2$d hours with %1$s.</string>
+    <string name="milestone_next">Next up: %1$d hours.</string>
+    <string name="milestone_ok">Nice</string>
+    <string name="milestone_next_line">%1$s · %3$s to %2$d hours</string>
+    <string name="recap_title">Look back</string>
+    <string name="recap_week">Week</string>
+    <string name="recap_month">Month</string>
+    <string name="recap_prev">Previous</string>
+    <string name="recap_next">Next</string>
+    <string name="recap_this_week">This week</string>
+    <string name="recap_last_week">Last week</string>
+    <string name="recap_this_month">This month</string>
+    <string name="recap_last_month">Last month</string>
+    <string name="recap_empty_week">No time spent this week. A week of rest.</string>
+    <string name="recap_empty_month">No time spent this month. A month of rest.</string>
+    <string name="recap_days_sessions">%1$s · %2$s</string>
+    <plurals name="recap_sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
+    <string name="recap_milestones">Milestones reached</string>
+    <string name="recap_milestone_line">%1$s · %2$d hours</string>
+    <string name="recap_by_activity">Where the time went</string>
+    <string name="recap_best_day">Longest day: %1$s, %2$s</string>
+    <string name="recap_longest">Longest stretch: %1$s</string>
+    <string name="recap_prompt_title">Last week, looking back</string>
+    <string name="recap_prompt_body">%1$s across %2$s.</string>
+    <string name="recap_prompt_open">Open</string>
+    <string name="recap_prompt_later">Later</string>
+    <string name="recap_open_from_year">Look back on this week and month</string>
 </resources>
