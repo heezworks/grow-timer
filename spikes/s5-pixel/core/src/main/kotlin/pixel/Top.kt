@@ -30,6 +30,8 @@ object T {
     val blush = c(0xF7A8A0)
 }
 
+fun darker(v: Int): Int = (0xFF shl 24) or (((v shr 16 and 255) * 0.78f).toInt() shl 16) or (((v shr 8 and 255) * 0.72f).toInt() shl 8) or ((v and 255) * 0.84f).toInt()
+
 /** 겹: 따로 그린 뒤 외곽선을 두르고 장면에 얹는다. */
 fun layer() = Pix(TopScene.W, TopScene.H)
 
@@ -69,113 +71,196 @@ fun Pix.dusk(): Pix {
 }
 
 // ───────────── 캐릭터 ─────────────
+// 20×27칸, 2.5등신. 얼굴은 눈 + 볼 + 입(주인 결정 2026-12-02 "결정 1 다").
 
-enum class Face { NONE, EYES, FULL }
-enum class Hair { SHORT, LONG, BUN, HAT }
+enum class Hair { SHORT, PART, BOB, LONG, BUN, TWIN }
+enum class Headwear { NONE, STRAW, CAP, RIBBON, FLOWER, BAND }
+enum class Eyewear { NONE, GLASSES, SHADES }
+enum class Top { STRIPE, PLAIN, DOTS }
+enum class Pose { STAND, BOOK }
 data class Look(
-    val skin: Int, val skinLo: Int, val hair: Int, val hairHi: Int, val style: Hair,
-    val shirt: Int, val stripe: Int, val shorts: Int, val shoe: Int, val face: Face = Face.EYES,
+    val skin: Int = 0, val hair: Hair = Hair.SHORT, val hairColor: Int = 0, val headwear: Headwear = Headwear.NONE, val eyewear: Eyewear = Eyewear.NONE,
+    val top: Top = Top.STRIPE, val shirt: Int = T.white, val accent: Int = T.blue, val shorts: Int = T.navy, val wearColor: Int = T.blue,
 )
 
 object Chibi {
-    const val W = 16; const val TOP = 4 // 위 여백 4줄(올림머리·모자 자리)
+    const val W = 20; const val PAD = 5 // 위 여백(올림머리·모자 자리)
+    val SKINS = listOf(c(0xFFDDBF) to c(0xEFB191), c(0xF3C39A) to c(0xD79A74), c(0xC98E66) to c(0xA26B4E), c(0x9A6248) to c(0x76463A))
+    val HAIRS = listOf(c(0x7A4B3A) to c(0x9C6A4E), c(0x3B2F45) to c(0x5A4A66), c(0xF2C56B) to c(0xFBE09A), c(0xD9684F) to c(0xF08E6E),
+        c(0xF58FB4) to c(0xFBB9CF), c(0xB98A5E) to c(0xD8B085), c(0x8FA3B8) to c(0xB9C8D6), c(0x6FB3A8) to c(0x9BD3C6))
+
     private const val HEAD = """
-.....OOOOOO.....
-...OOHHHHHHOO...
-..OHHHHhhHHHHO..
-.OHHHHHHHhHHHHO.
-.OHHHHHHHHHHHHO.
-.OHHHSSSSSSHHHO.
-.OHSSSSSSSSSSHO.
-.OHSSeSSSSeSSHO.
-.OHSSeSSSSeSSHO.
-.OSSkSSSSSSkSSO.
-..OSSSSmmSSSSO..
-...OOSSSSSSOO...
+......OOOOOOOO......
+....OOHHHHHHHHOO....
+...OHHHHHhhHHHHHO...
+..OHHHHHHHHhHHHHHO..
+.OHHHHHHHHHHHHHHHHO.
+.OHHHHHHHHHHHHHHHHO.
+.OHHHHSSSSSSSSHHHHO.
+.OHHSSSSSSSSSSSSHHO.
+.OHSSSSSSSSSSSSSSHO.
+.OHSSSeSSSSSSeSSSHO.
+.OHSSSeSSSSSSeSSSHO.
+.OSSkkSSSSSSSSkkSSO.
+..OSSSSSSmmSSSSSSO..
+...OOSSSSSSSSSSOO...
+"""
+    private const val PART = """
+.OHHHHHHHHHSSSSSHHO.
+.OHHHHHHSSSSSSSSSHO.
 """
     private const val STAND = """
-....OOWWWWOO....
-...OWWWWWWWWO...
-..OSWBBBBBBWSO..
-..OSWWWWWWWWSO..
-..OSWBBBBBBWSO..
-...OWWWWWWWWO...
-...ONNNNNNNNO...
-...ONNNOONNNO...
-...OSSO..OSSO...
-...OSSO..OSSO...
-...OTTO..OTTO...
-...OOOO..OOOO...
+......OOWWWWWWOO......
 """
-    // 앉아서 책을 읽는다. 다리는 장면이 선베드 길이에 맞춰 이어 그린다
-    private const val READ = """
-....OOWWWWOO....
-...OWWWWWWWWO...
-..OSWBBBBBBWSO..
-..OSSRRRRRRSSO..
-...ORRRwwRRRO...
-...ORRRwwRRRO...
-...OOOOOOOOOO...
+    private val BODY_STAND = """
+......OOWWWWOO......
+.....OWWWWWWWWO.....
+....OSWAAAAAAWSO....
+....OSWWWWWWWWSO....
+....OSWAAAAAAWSO....
+....OSWWWWWWWWSO....
+.....OWAAAAAAWO.....
+.....ONNNNNNNNO.....
+.....ONNNOONNNO.....
+.....OSSO..OSSO.....
+.....OSSO..OSSO.....
+.....OTTO..OTTO.....
+.....OOOO..OOOO.....
+"""
+    // 선베드에 기대앉아 책을 읽는다. 다리는 보는 쪽으로 뻗어 짧게 보인다
+    private val BODY_BOOK = """
+......OOWWWWOO......
+.....OWWWWWWWWO.....
+....OSWAAAAAAWSO....
+....OSSRRRRRRSSO....
+.....ORRRwwRRRO.....
+.....ORRRwwRRRO.....
+.....OOOOOOOOOO.....
+.....ONNNNNNNNO.....
+.....OSSSOOSSSO.....
+.....OSSsOOSSsO.....
+.....OSSsOOSSsO.....
+.....OTTTOOTTTO.....
+.....OOOOOOOOOO.....
+"""
+    private const val BOB = """
+OHHH............HHHO
+OHHH............HHHO
+OHHH............HHHO
+OHHH............HHHO
+OHHH............HHHO
+.OHHO..........OHHO.
+..OO............OO..
 """
     private const val LONG = """
-.OH..........HO.
-.OH..........HO.
-.OH..........HO.
-.OH..........HO.
-.OHH........HHO.
-..OO........OO..
+OHHH............HHHO
+OHHH............HHHO
+OHHH............HHHO
+OHHH............HHHO
+OHHH............HHHO
+.OHHH..........HHHO.
+.OHHH..........HHHO.
+.OHHH..........HHHO.
+.OHHH..........HHHO.
+.OHHH..........HHHO.
+.OHHH..........HHHO.
+..OHH..........HHO..
+...OO..........OO...
 """
     private const val BUN = """
-......OOOO......
-.....OHHhHO.....
-.....OHHHHO.....
+........OOOO........
+.......OHHhHO.......
+.......OHHHHO.......
+.......OHHHHO.......
 """
-    private const val HAT = """
-.....OOOOOO.....
-....OLLLLLLO....
-....OLLLLLLO....
-....OBBBBBBO....
-OOOOLLLLLLLLOOOO
-OLLLLLLLLLLLLLLO
-.OOOlllllllllOO.
+    private const val TWIN = """
+..OOO..........OOO..
+.OHHhO........OHhHO.
+.OHHHO........OHHHO.
+..OHHO........OHHO..
+"""
+    private const val STRAW = """
+.......OOOOOO.......
+......OLLLLLLO......
+......OLLLLLLO......
+......OCCCCCCO......
+.OOOOOLLLLLLLLOOOOO.
+OLLLLLLLLLLLLLLLLLLO
+.OOOllllllllllllOOO.
+"""
+    private const val CAP = """
+......OOOOOOOO......
+....OOCCCCCCCCOO....
+...OCCCCCcCCCCCCO...
+..OCCCCCCCCCCCCCCO..
+..OccccccccccccccO..
+...OOOOOOOOOOOOOO...
+"""
+    private const val RIBBON = """
+.OO.OO.
+OCCOCCO
+.OCCCO.
+OCCOCCO
+.OO.OO.
+"""
+    private const val FLOWER = """
+.OCO.
+OCLCO
+.OCO.
 """
 
-    fun draw(look: Look, reading: Boolean = false): Pix {
-        val eye = if (look.face == Face.NONE) look.skin else T.dark
-        val full = look.face == Face.FULL
+    fun draw(look: Look, pose: Pose = Pose.STAND): Pix {
+        val (skin, skinLo) = SKINS[look.skin]; val (hair, hairHi) = HAIRS[look.hairColor]
+        val stripe = if (look.top == Top.STRIPE) look.accent else look.shirt
         val m = mapOf(
-            'O' to T.line, 'S' to look.skin, 's' to look.skinLo, 'H' to look.hair, 'h' to look.hairHi,
-            'e' to eye, 'k' to (if (full) T.blush else look.skin), 'm' to (if (full) look.skinLo else look.skin),
-            'W' to look.shirt, 'B' to look.stripe, 'N' to look.shorts, 'T' to look.shoe,
-            'R' to T.terra, 'w' to T.white, 'L' to T.lemon, 'l' to T.lemonLo,
+            'O' to T.line, 'S' to skin, 's' to skinLo, 'H' to hair, 'h' to hairHi,
+            'e' to T.dark, 'k' to T.blush, 'm' to c(0xD9756B),
+            'W' to look.shirt, 'A' to stripe, 'N' to look.shorts, 'T' to T.terra,
+            'R' to T.terra, 'w' to T.white, 'L' to T.lemon, 'l' to T.lemonLo, 'C' to look.wearColor, 'c' to darker(look.wearColor),
         )
-        val body = if (reading) READ else STAND
-        val p = Pix(W, TOP + 12 + body.trim('\n').lines().size)
-        if (look.style == Hair.LONG) p.blit(sprite(LONG, m), 0, TOP + 9)
-        p.blit(sprite(HEAD, m), 0, TOP)
-        p.blit(sprite(body, m), 0, TOP + 12)
-        if (look.style == Hair.BUN) p.blit(sprite(BUN, m), 0, TOP - 2)
-        if (look.style == Hair.HAT) p.blit(sprite(HAT.replace('B', 'b'), m + ('b' to T.blue)), 0, TOP - 1)
+        val bodyRows = if (pose == Pose.BOOK) BODY_BOOK else BODY_STAND
+        val p = Pix(W, PAD + 14 + 13)
+        // 머리 뒤에 깔리는 머리카락
+        when (look.hair) { Hair.BOB -> p.blit(sprite(BOB, m), 0, PAD + 8); Hair.LONG -> p.blit(sprite(LONG, m), 0, PAD + 8); Hair.TWIN -> p.blit(sprite(TWIN, m), 0, PAD - 2); else -> {} }
+        p.blit(sprite(bodyRows, m), 0, PAD + 14)
+        if (look.top == Top.DOTS && pose == Pose.STAND) for ((x, y) in listOf(7 to 16, 10 to 16, 13 to 16, 8 to 18, 11 to 18, 9 to 20, 12 to 20)) p.set(x, PAD + y, look.accent)
+        p.blit(sprite(HEAD, m), 0, PAD)
+        if (look.hair == Hair.PART) p.blit(sprite(PART, m), 0, PAD + 6)
+        if (look.hair == Hair.BUN) p.blit(sprite(BUN, m), 0, PAD - 4)
+        when (look.eyewear) {
+            Eyewear.GLASSES -> { // 테만: 눈 둘레에 가는 테, 가운데 다리
+                val fr = c(0x8A6A5A)
+                for (ex in listOf(6, 13)) { for (dx in -2..2) { p.set(ex + dx, PAD + 8, fr); p.set(ex + dx, PAD + 11, fr) }; for (dy in 9..10) { p.set(ex - 2, PAD + dy, fr); p.set(ex + 2, PAD + dy, fr) } }
+                p.hline(9, 10, PAD + 9, fr)
+            }
+            Eyewear.SHADES -> { p.rect(5, PAD + 9, 4, 2, T.dark); p.rect(11, PAD + 9, 4, 2, T.dark); p.hline(9, 10, PAD + 9, T.dark); p.set(6, PAD + 9, T.purple); p.set(12, PAD + 9, T.purple) }
+            else -> {}
+        }
+        when (look.headwear) {
+            Headwear.STRAW -> p.blit(sprite(STRAW, m), 0, PAD - 2)
+            Headwear.CAP -> p.blit(sprite(CAP, m), 0, PAD)
+            Headwear.RIBBON -> p.blit(sprite(RIBBON, m), 2, PAD - 2)
+            Headwear.FLOWER -> p.blit(sprite(FLOWER, m), 13, PAD + 1)
+            Headwear.BAND -> { p.hline(2, 17, PAD + 4, look.wearColor); p.hline(3, 16, PAD + 3, look.wearColor) }
+            else -> {}
+        }
         return p
     }
-
-    private val SKINS = listOf(c(0xFFDDBF) to c(0xEFB191), c(0xEDB48C) to c(0xC98C6A), c(0xB5795A) to c(0x8C5645))
-    private val HAIRS = listOf(c(0x7A4B3A) to c(0x9C6A4E), c(0x3B2F45) to c(0x5A4A66), c(0xF2C56B) to c(0xFBE09A), c(0xD9684F) to c(0xF08E6E), c(0xF58FB4) to c(0xFBB9CF))
-    fun look(skin: Int, hair: Int, style: Hair, shirt: Int = T.white, stripe: Int = T.blue, shorts: Int = T.navy, face: Face = Face.EYES) =
-        Look(SKINS[skin].first, SKINS[skin].second, HAIRS[hair].first, HAIRS[hair].second, style, shirt, stripe, shorts, T.terra, face)
-    val ME = look(0, 0, Hair.HAT)
+    val ME = Look(headwear = Headwear.STRAW)
 }
 
 // ───────────── 정물 ─────────────
+// 모두 같은 규칙: 윗면이 조금 보이고 앞면이 보인다(위에서 비스듬히). 빛은 오른쪽 위.
 
 object Stuff {
     private val M = mapOf(
         'O' to T.line, 'w' to T.white, 'v' to T.whiteLo, 'G' to T.woodHi, 'g' to T.wood, 'k' to T.woodLo, 'd' to T.dark,
         'T' to T.terra, 't' to T.terraLo, 'h' to T.terraHi, 'L' to T.lemon, 'l' to T.lemonLo, 'P' to T.pink, 'p' to T.pinkLo,
-        'B' to T.blue, 'b' to T.blueLo, 'E' to T.leaf, 'e' to T.leafLo, 'Y' to T.lemon, 'N' to T.navy, 'r' to T.red, 'a' to T.seaHi,
+        'B' to T.blue, 'b' to T.blueLo, 'E' to T.leaf, 'e' to T.leafLo, 'Y' to T.lemon, 'N' to T.navy, 'n' to c(0x5868A0), 'r' to T.red, 'a' to T.seaHi, 's' to c(0x6B4A3F),
     )
     val pot = sprite("""
-OOOOOOOOOOO
+..OOOOOOO..
+.OsssssssO.
 OhTTTTTTTtO
 OOOOOOOOOOO
 .OhTTTTTtO.
@@ -184,12 +269,21 @@ OOOOOOOOOOO
 ..OTTTTtO..
 ..OOOOOOO..
 """, M)
+    val bigPot = sprite("""
+..OOOOOOOOO..
+.OsssssssssO.
+OhTTTTTTTTTtO
+OOOOOOOOOOOOO
+.OhTTTTTTTtO.
+.OhTTTTTTTtO.
+.OhTTTTTTTtO.
+..OTTTTTTtO..
+..OTTTTTTtO..
+...OOOOOOO...
+""", M)
     val guitar = sprite("""
 ...OOO...
 ..OwwwO..
-..OwwwO..
-...OkO...
-...OkO...
 ...OkO...
 ...OkO...
 ...OkO...
@@ -197,7 +291,6 @@ OOOOOOOOOOO
 ..OOkOO..
 .OGGkGGO.
 OGGGkGGGO
-OGGdddGGO
 OGGdddGGO
 .OGGdGGO.
 .OGGGGGO.
@@ -222,19 +315,19 @@ OGGGGGGGGGGGGO
 ..OOOOOOOOOO..
 """, M)
     val hat = sprite("""
-....OOOOO....
-...OLLLLLO...
-...OBBBBBO...
-.OOLLLLLLLOO.
-OLLLLLLLLLLLO
-.OOlllllllOO.
-...OOOOOOO...
+.....OOOOOO.....
+....OLLLLLLO....
+....OBBBBBBO....
+.OOOLLLLLLLLOOO.
+OLLLLLLLLLLLLLLO
+.OOlllllllllllOO
+...OOOOOOOOOOO..
 """, M)
     val lantern = sprite("""
 ..OOO..
 ..OkO..
 .OOOOO.
-.OkkkO.
+.OgggO.
 OkYYYkO
 OkYwYkO
 OkYYYkO
@@ -243,14 +336,13 @@ OkYYYkO
 .OOOOO.
 """, M)
     val pitcher = sprite("""
-..OOOOO..
-.OaaaaaOO
-.OLLLLLOaO
-.OLlLLLOaO
-.OLLLlLOO
-.OLLLLLO.
-.OLlLLLO.
-..OOOOO..
+.OOOOO..
+OaaaaaOO.
+OLLLLLOaO
+OLlLLLOaO
+OLLLlLOO.
+OLLLLLO..
+.OOOOO...
 """, M)
     val glass = sprite("""
 ...P.
@@ -258,33 +350,37 @@ OkYYYkO
 OaPaO
 OLLLO
 OLlLO
-OLLLO
 .OOO.
 """, M)
     val books = sprite("""
-.OOOOOOOOO.
-OTTTTTTTTwO
-OOOOOOOOOOO
-.OBBBBBBBwO
-.OOOOOOOOOO
-OEEEEEEEEwO
-OOOOOOOOOOO
+.OOOOOOOOOO.
+OhhhhhhhhhhO
+OhhhhhhhhhhO
+OOOOOOOOOOOO
+OTTTTTTTTTwO
+OOOOOOOOOOOO
+OBBBBBBBBBwO
+OOOOOOOOOOOO
+OEEEEEEEEEwO
+OOOOOOOOOOOO
 """, M)
     val camera = sprite("""
-..OOO....
-OOONOOOOO
-ONNNNNNLO
-ONNOOONNO
-ONOaaaONO
-ONNOOONNO
-OOOOOOOOO
+..OOO.....
+.OnnnOOOO.
+OnnnnnnnnO
+ONNNNNNNLO
+ONNOOONNNO
+ONOaaaONNO
+ONNOOONNNO
+OOOOOOOOOO
 """, M)
     val sandals = sprite("""
-OOO.OOO
-OTO.OTO
-OtO.OtO
-OTO.OTO
-OOO.OOO
+.OO..OO.
+OTTOOTTO
+OtTOOtTO
+OTTOOTTO
+OTTOOTTO
+.OO..OO.
 """, M)
 
     /** 놓일 자리: 아직 없는 물건은 점선 윤곽만 보인다(도감의 빈 칸과 같은 생각). */
@@ -299,31 +395,31 @@ OOO.OOO
 }
 
 // ───────────── 장면 ─────────────
+// 크기의 기준: 타일 한 칸 = 18×13(깊이는 0.72배로 눌린다). 캐릭터 = 타일 한 칸 너비, 두 칸 키.
 
-enum class Mode { PLAIN, SLOTS, EDIT }
-data class TopInput(val seed: Long, val things: Int, val look: Look = Chibi.ME, val mode: Mode = Mode.PLAIN, val plants: Int = 3)
+data class TopInput(val seed: Long, val things: Int, val look: Look = Chibi.ME, val slots: Boolean = false, val plants: Int = 3)
 
 object TopScene {
     const val W = 180; const val H = 180
-    private const val HORIZON = 24; private const val WALL = 58; private const val FLOOR = 75
-    private const val TILE_W = 18; private const val TILE_H = 15
+    private const val HORIZON = 22; private const val WALL = 54; private const val FLOOR = 71
+    private const val TILE_W = 18; private const val TILE_H = 13
 
     fun build(inp: TopInput): Pix {
         val p = Pix(W, H); val r = Rng(inp.seed)
         // 하늘과 구름
-        p.rect(0, 0, W, HORIZON, T.sky0); p.rect(0, 14, W, HORIZON - 14, T.sky1)
-        for (x in 0 until W) if (x % 2 == 0) p.set(x, 13, T.sky1)
-        cloud(p, 12, 6, 22); cloud(p, 118, 10, 16); cloud(p, 70, 3, 10)
-        // 먼 섬과 바다
+        p.rect(0, 0, W, HORIZON, T.sky0); p.rect(0, 13, W, HORIZON - 13, T.sky1)
+        for (x in 0 until W) if (x % 2 == 0) p.set(x, 12, T.sky1)
+        cloud(p, 12, 5, 22); cloud(p, 120, 9, 16); cloud(p, 72, 2, 10)
+        // 먼 섬과 바다: 먼 바다는 밝고 가까운 바다는 짙다
         p.ellipse(150, HORIZON, 22f, 4f, T.isle)
         p.rect(0, HORIZON, W, WALL - HORIZON, T.sea)
         p.rect(0, HORIZON, W, 2, T.seaHi)
-        p.rect(0, WALL - 14, W, 14, T.seaLo)
-        for (x in 0 until W) if ((x / 3) % 2 == 0) p.set(x, WALL - 15, T.seaLo)
+        p.rect(0, WALL - 13, W, 13, T.seaLo)
+        for (x in 0 until W) if ((x / 3) % 2 == 0) p.set(x, WALL - 14, T.seaLo)
         repeat(16) { val x = r.i(W); val y = HORIZON + 4 + r.i(WALL - HORIZON - 8); p.hline(x, x + 2 + r.i(5), y, T.seaHi) }
-        val bx = 96 + r.i(20); val boat = layer()
-        for (k in 0..5) boat.hline(bx - k, bx, HORIZON + 2 + k, T.white)
-        boat.hline(bx - 6, bx + 3, HORIZON + 8, T.terra)
+        val bx = 104 + r.i(16); val boat = layer()
+        for (k in 0..5) boat.hline(bx - k, bx, HORIZON + 1 + k, T.white)
+        boat.hline(bx - 6, bx + 3, HORIZON + 7, T.terra)
         p.blit(boat.outlined(), 0, 0)
 
         // 바닥: 두 톤 타일
@@ -335,48 +431,43 @@ object TopScene {
         // 난간(회벽): 윗면과 앞면
         p.rect(0, WALL, W, 6, T.wall); p.rect(0, WALL + 6, W, FLOOR - WALL - 6, T.wallLo)
         p.hline(0, W - 1, WALL - 1, T.line); p.hline(0, W - 1, WALL + 6, T.wallSh); p.hline(0, W - 1, FLOOR, T.line)
-        for (x in 0 until W) for (y in FLOOR + 1..FLOOR + 3) p.shade(x, y, 0.6f, 0.6f) // 난간 그늘
+        for (x in 0 until W) for (y in FLOOR + 1..FLOOR + 3) p.shade(x, y, 0.6f, 0.6f)
 
-        // 그늘 먼저
-        p.shade(58, 130, 30f, 19f)   // 파라솔
-        p.shade(106, 142, 13f, 3f)   // 탁자
-        p.shade(158, 126, 12f, 3f)   // 큰 화분
+        // 그늘 먼저: 파라솔, 탁자, 큰 화분
+        p.shade(62, 118, 30f, 14f); p.shade(100, 129, 10f, 2.4f); p.shade(152, 126, 11f, 3f)
 
         // 난간 위 화분들(다 키운 식물이 여기 줄지어 선다)
         val back = layer()
-        if (inp.plants >= 2) bush(back, 146, WALL + 4, 6f, T.leaf, T.leafLo, T.leafHi, T.red, r)        // 제라늄
-        if (inp.plants >= 3) spikes(back, 116, WALL + 4, r)                                           // 라벤더
+        if (inp.plants >= 2) spikes(back, 112, WALL + 5, r)
+        if (inp.plants >= 3) bush(back, 138, WALL + 5, 6f, r)
         p.blit(back.outlined(), 0, 0)
         bougainvillea(p, r)
+        slot(p, inp, 5, Stuff.guitar, 124, FLOOR - 12, shadow = false) // 기타는 난간에 기대어 있다
 
-        // 기타는 난간에 기대어 있다
-        if (inp.things >= 5) p.blit(Stuff.guitar, 130, FLOOR - 14) else if (inp.mode == Mode.SLOTS) p.blit(Stuff.ghost(Stuff.guitar), 130, FLOOR - 14)
-
-        parasol(p, 58, 30)
+        parasolPole(p, 62)
         lounger(p, inp.look)
+        parasol(p, 62, 55)
 
-        // 탁자
+        // 탁자: 둥근 윗면이 보인다
         val tb = layer()
-        tb.rect(105, 132, 3, 10, T.wood); tb.ellipse(106, 142, 6f, 1.6f, T.woodLo)
-        tb.ellipse(106, 128, 13f, 6f, T.whiteLo); tb.ellipse(106, 126, 13f, 6f, T.white)
+        tb.rect(99, 120, 3, 9, T.wood); tb.vline(101, 120, 128, T.woodLo); tb.ellipse(100, 129, 5f, 1.6f, T.woodLo)
+        tb.ellipse(100, 118, 11f, 5f, T.whiteLo); tb.ellipse(100, 116, 11f, 5f, T.white)
         p.blit(tb.outlined(), 0, 0)
-        place(p, inp, 1, Stuff.pitcher, 96, 116); place(p, inp, 2, Stuff.glass, 109, 120)
+        slot(p, inp, 1, Stuff.pitcher, 92, 106, shadow = false); slot(p, inp, 2, Stuff.glass, 103, 110, shadow = false)
 
         // 큰 화분: 지금 키우는 올리브
-        val tree = layer(); olive(tree, 158, 125, r); p.blit(tree.outlined(), 0, 0)
+        val tree = layer(); olive(tree, 152, 126, r); p.blit(tree.outlined(), 0, 0)
 
         // 바닥의 물건들
-        if (inp.mode != Mode.EDIT) place(p, inp, 3, Stuff.books, 124, 152); place(p, inp, 4, Stuff.hat, 44, 158)
-        place(p, inp, 6, Stuff.basket, 14, 148); place(p, inp, 7, Stuff.lantern, 146, 150)
-        place(p, inp, 8, Stuff.camera, 112, 164); place(p, inp, 9, Stuff.sandals, 80, 138)
-
-        if (inp.mode == Mode.EDIT) editOverlay(p)
+        slot(p, inp, 3, Stuff.books, 120, 140); slot(p, inp, 4, Stuff.hat, 22, 150)
+        slot(p, inp, 6, Stuff.basket, 12, 108); slot(p, inp, 7, Stuff.lantern, 146, 148)
+        slot(p, inp, 8, Stuff.camera, 92, 156); slot(p, inp, 9, Stuff.sandals, 78, 128)
         return p
     }
 
-    private fun place(p: Pix, inp: TopInput, n: Int, s: Pix, x: Int, y: Int) {
-        if (inp.things >= n) { p.shade(x + s.w / 2, y + s.h, s.w / 2f, 1.6f); p.blit(s, x, y) }
-        else if (inp.mode == Mode.SLOTS) p.blit(Stuff.ghost(s), x, y)
+    private fun slot(p: Pix, inp: TopInput, n: Int, s: Pix, x: Int, y: Int, shadow: Boolean = true) {
+        if (inp.things >= n) { if (shadow) p.shade(x + s.w / 2, y + s.h, s.w / 2f + 1, 1.8f); p.blit(s, x, y) }
+        else if (inp.slots) p.blit(Stuff.ghost(s), x, y)
     }
 
     private fun cloud(p: Pix, x: Int, y: Int, w: Int) {
@@ -384,65 +475,61 @@ object TopScene {
         p.hline(x + 2, x + w - 2, y + 3, T.cloudLo)
     }
 
-    private fun parasol(p: Pix, ax: Int, ay: Int) {
-        val l = layer(); val R = 36f; val hc = 20; val bottom = ay + hc
-        l.vline(ax + 1, bottom, 124, T.woodLo); l.vline(ax, bottom, 124, T.wood)
-        l.ellipse(ax, 126, 5f, 2f, T.woodLo)
-        fun panelAt(u: Float) = ((asin(u.coerceIn(-1f, 1f)) / PI.toFloat() + 0.5f) * 8f).toInt().coerceIn(0, 7)
-        for (y in ay..bottom) {
-            val f = (bottom - y).toFloat() / hc
-            val wRow = R * sqrt((1f - f * f).coerceAtLeast(0f)) * 0.98f + 1f
-            for (dx in -wRow.toInt()..wRow.toInt()) {
-                val blue = panelAt(dx / wRow) % 2 == 0
-                val lit = dx > -wRow * 0.2f // 오른쪽 위에서 빛이 온다
-                val col = if (blue) (if (y >= bottom - 1 || !lit) T.blueLo else T.blue) else (if (y >= bottom - 1 || !lit) T.whiteLo else T.white)
-                l.set(ax + dx, y, col)
-            }
+    private fun parasolPole(p: Pix, ax: Int) {
+        val l = layer(); l.vline(ax, 66, 100, T.wood); l.vline(ax + 1, 66, 100, T.woodLo); p.blit(l.outlined(), 0, 0)
+    }
+
+    /** 파라솔: 위에서 비스듬히 보면 지붕 윗면이 넓게 보인다. 꼭지에서 여덟 폭이 퍼지고 가장자리는 물결. */
+    private fun parasol(p: Pix, cx: Int, cy: Int) {
+        val l = layer(); val rx = 33f; val ry = 17f; val ax = cx; val ay = cy - 5
+        fun panel(x: Int, y: Int): Int {
+            val a = kotlin.math.atan2((y - ay) * (rx / ry), (x - ax).toFloat()) + PI.toFloat()
+            return (((a / (2 * PI.toFloat())) * 8f + 0.5f).toInt()) % 8
         }
-        val edge = (0..8).map { k -> ax + (sin((-90 + 22.5 * k) * PI / 180) * R).roundToInt() }
+        // 물결 끝단: 폭의 가운데마다 작은 둥근 자락
         for (k in 0 until 8) {
-            val xa = edge[k]; val xb = edge[k + 1]; val col = if (k % 2 == 0) T.blue else T.white
-            if (xb - xa >= 3) l.hline(xa + 1, xb - 1, bottom + 1, col)
-            if (xb - xa >= 6) l.hline(xa + 2, xb - 2, bottom + 2, col)
+            val a = (k / 8f) * 2 * PI.toFloat() - PI.toFloat()
+            val ex = ax + (cos(a) * rx * 0.97f).roundToInt(); val ey = cy + (sin(a) * ry * 0.97f).roundToInt() + (if (sin(a) > 0) 1 else 0)
+            if (sin(a) > 0.2f) l.ellipse(ex, ey, 5f, 2.2f, if (k % 2 == 0) T.blueLo else T.whiteLo)
         }
-        l.rect(ax, ay - 3, 2, 3, T.lemon)
+        for (y in (cy - ry.toInt() - 1)..(cy + ry.toInt() + 1)) for (x in (cx - rx.toInt() - 1)..(cx + rx.toInt() + 1)) {
+            val u = (x - cx) / rx; val v = (y - cy) / ry
+            if (u * u + v * v > 1f) continue
+            val blue = panel(x, y) % 2 == 0
+            val low = v > 0.62f - u * 0.12f       // 아래쪽 가장자리는 그늘(지붕이 둥글다)
+            l.set(x, y, if (blue) (if (low) T.blueLo else T.blue) else (if (low) T.whiteLo else T.white))
+        }
+        l.rect(ax, ay - 1, 2, 2, T.lemon)
         p.blit(l.outlined(), 0, 0)
     }
 
-    /** 선베드(위에서 비스듬히 본 모습)와 그 위의 "나". */
+    /** 선베드: 등받이는 세워져 앞면이 보이고, 매트는 윗면이 보인다. 그 위에 "나". */
     private fun lounger(p: Pix, look: Look) {
-        val l = layer(); val x0 = 43; val x1 = 74
-        l.rect(x0 + 1, 144, 2, 4, T.woodLo); l.rect(x1 - 2, 144, 2, 4, T.woodLo)           // 다리
-        l.rect(x0, 96, x1 - x0 + 1, 15, T.white)                                             // 등받이
-        l.rect(x0, 111, x1 - x0 + 1, 30, T.white)                                            // 매트
-        for (y in 96..140) if ((y - 96) % 6 >= 4) l.hline(x0, x1, y, T.blue)                 // 줄무늬
-        l.hline(x0, x1, 110, T.whiteLo); l.hline(x0, x1, 111, T.whiteLo)                     // 등받이가 꺾이는 곳
-        l.rect(x0, 141, x1 - x0 + 1, 3, T.wood)                                              // 앞 테두리
+        val l = layer(); val x0 = 51; val x1 = 72
+        l.rect(x0 + 1, 127, 2, 3, T.woodLo); l.rect(x1 - 2, 127, 2, 3, T.woodLo)   // 다리
+        l.rect(x0, 96, x1 - x0 + 1, 2, T.whiteLo)                                    // 등받이 윗모서리
+        l.rect(x0, 98, x1 - x0 + 1, 12, T.white)                                     // 등받이 앞면
+        l.rect(x0, 110, x1 - x0 + 1, 14, T.white)                                    // 매트 윗면
+        for (y in 98..123) if ((y - 98) % 5 >= 3) l.hline(x0, x1, y, T.blue)         // 줄무늬
+        l.hline(x0, x1, 110, T.whiteLo)                                              // 꺾이는 곳
+        l.rect(x0, 124, x1 - x0 + 1, 3, T.wood); l.hline(x0, x1, 126, T.woodLo)      // 앞 테두리
         p.blit(l.outlined(), 0, 0)
-
-        val me = layer(); val cx = x0 + (x1 - x0 + 1) / 2 - Chibi.W / 2
-        // 다리: 선베드를 따라 보는 사람 쪽으로 뻗는다
-        me.rect(cx + 3, 116, 10, 4, look.shorts)
-        me.rect(cx + 3, 120, 4, 9, look.skin); me.rect(cx + 9, 120, 4, 9, look.skin)
-        me.vline(cx + 6, 120, 128, look.skinLo); me.vline(cx + 12, 120, 128, look.skinLo)
-        me.rect(cx + 3, 129, 4, 3, look.shoe); me.rect(cx + 9, 129, 4, 3, look.shoe)
-        p.blit(me.outlined(), 0, 0)
-        p.blit(Chibi.draw(look, reading = true), cx, 97 - Chibi.TOP)
+        p.blit(Chibi.draw(look, Pose.BOOK), 62 - Chibi.W / 2, 84 - Chibi.PAD)
     }
 
-    private fun bush(l: Pix, bx: Int, by: Int, rad: Float, col: Int, lo: Int, hi: Int, flower: Int, r: Rng) {
-        l.blit(Stuff.pot, bx - 5, by - 7)
-        val cy = by - 7 - (rad * 0.7f).toInt()
-        l.disc(bx, cy, rad, col); l.disc(bx - 2, cy + 2, rad * 0.7f, lo); l.disc(bx + 1, cy - 1, rad * 0.75f, col)
-        repeat((rad * 2).toInt()) { val a = r.f() * 6.283f; val d = r.f() * rad * 0.9f; l.set(bx + (cos(a) * d).roundToInt(), cy + (sin(a) * d).roundToInt(), hi) }
-        repeat((rad * 1.6f).toInt()) {
-            val a = r.f() * 6.283f; val d = r.f() * rad * 0.85f; val x = bx + (cos(a) * d).roundToInt(); val y = cy + (sin(a) * d).roundToInt()
-            l.set(x, y, flower); l.set(x + 1, y, flower)
+    private fun bush(l: Pix, bx: Int, by: Int, rad: Float, r: Rng) { // 제라늄
+        l.blit(Stuff.pot, bx - 5, by - 8)
+        val cy = by - 8 - (rad * 0.7f).toInt()
+        l.disc(bx, cy, rad, T.leafLo); l.disc(bx + 1, cy - 1, rad - 1.2f, T.leaf)
+        repeat((rad * 2).toInt()) { val a = r.f() * 6.283f; val d = r.f() * rad * 0.8f; l.set(bx + 1 + (cos(a) * d).roundToInt(), cy - 1 + (sin(a) * d).roundToInt(), T.leafHi) }
+        repeat(7) {
+            val a = r.f() * 6.283f; val d = r.f() * rad * 0.8f; val x = bx + (cos(a) * d).roundToInt(); val y = cy + (sin(a) * d).roundToInt()
+            l.set(x, y, T.red); l.set(x + 1, y, T.red); l.set(x, y - 1, T.pink)
         }
     }
 
-    private fun spikes(l: Pix, bx: Int, by: Int, r: Rng) { // 라벤더: 가는 줄기 끝에 보라색 이삭
-        l.blit(Stuff.pot, bx - 5, by - 7)
+    private fun spikes(l: Pix, bx: Int, by: Int, r: Rng) { // 라벤더
+        l.blit(Stuff.pot, bx - 5, by - 8)
         l.ellipse(bx, by - 9, 5f, 2.4f, T.leafLo); l.ellipse(bx, by - 10, 4f, 1.6f, T.leaf)
         for (k in -3..3) {
             val h = 7 + r.i(6); val x = bx + k * 2
@@ -451,20 +538,24 @@ object TopScene {
         }
     }
 
+    /** 올리브: 굽은 줄기가 둘로 갈라지고, 납작한 잎 뭉치가 층층이 얹힌다. 은빛 잎은 오른쪽 위에. */
     private fun olive(l: Pix, bx: Int, by: Int, r: Rng) {
-        l.blit(Stuff.pot, bx - 5, by - 7)
-        val top = by - 34
-        for (t in 0..24) { val x = bx + (sin(t / 24f * 3.4f) * 2f).roundToInt(); l.set(x, by - 8 - t, T.wood); l.set(x + 1, by - 8 - t, T.woodLo) }
-        l.line(bx, by - 26, bx - 7, by - 34, T.wood); l.line(bx + 1, by - 24, bx + 8, by - 33, T.wood)
-        val blobs = listOf(Triple(bx - 8, top - 2, 7f), Triple(bx + 8, top - 1, 7f), Triple(bx, top - 7, 8f), Triple(bx + 1, top + 1, 6f))
-        for ((x, y, rad) in blobs) l.disc(x, y, rad, T.oliveLo)
-        for ((x, y, rad) in blobs) l.disc(x + 1, y - 1, rad - 1.5f, T.olive)
-        for ((x, y, rad) in blobs) repeat((rad * 3).toInt()) {
-            val a = r.f() * 6.283f; val d = r.f() * rad * 0.8f
-            val px = x + 1 + (cos(a) * d).roundToInt(); val py = y - 2 + (sin(a) * d * 0.8f).roundToInt()
-            l.set(px, py, T.leafHi); if (r.f() < 0.5f) l.set(px + 1, py, T.leafHi)
+        l.blit(Stuff.bigPot, bx - 6, by - 9)
+        val base = by - 9
+        for (t in 0..15) { val x = bx + (sin(t / 15f * 2.6f) * 2f).roundToInt(); l.set(x, base - t, T.wood); l.set(x + 1, base - t, T.woodLo); if (t < 6) l.set(x - 1, base - t, T.wood) }
+        l.limb(bx + 1, base - 15, bx - 8, base - 24, 0.8f, T.wood); l.limb(bx + 2, base - 14, bx + 9, base - 22, 0.8f, T.woodLo); l.line(bx + 1, base - 16, bx + 1, base - 28, T.wood)
+        // 잎 뭉치: (가운데, 반지름 가로, 세로). 뒤에서 앞으로
+        val clumps = listOf(Triple(bx - 9, base - 27, 8f to 4.5f), Triple(bx + 10, base - 25, 8f to 4.5f), Triple(bx + 1, base - 33, 9f to 5f), Triple(bx - 3, base - 22, 6f to 3.5f), Triple(bx + 5, base - 29, 6f to 3.5f))
+        for ((x, y, rr) in clumps) {
+            l.ellipse(x, y + 1, rr.first, rr.second, T.oliveLo)
+            l.ellipse(x + 1, y - 1, rr.first - 1.5f, rr.second - 1.2f, T.olive)
+            repeat((rr.first * 1.6f).toInt()) { // 은빛 잎: 오른쪽 위에 짧은 사선
+                val u = r.f() * 1.4f - 0.4f; val v = -r.f() * 0.9f + 0.2f
+                val px = x + 1 + (u * rr.first * 0.7f).roundToInt(); val py = y - 1 + (v * rr.second * 0.8f).roundToInt()
+                if (l.get(px, py) == T.olive) { l.set(px, py, T.leafHi); if (l.get(px + 1, py - 1) == T.olive) l.set(px + 1, py - 1, T.leafHi) }
+            }
         }
-        repeat(5) { val (x, y, rad) = blobs[r.i(blobs.size)]; l.set(x + r.i(rad.toInt()) - 2, y + r.i(rad.toInt()), T.dark) }
+        repeat(5) { val (x, y, rr) = clumps[r.i(clumps.size)]; l.set(x + r.i(rr.first.toInt()) - 3, y + 1 + r.i(rr.second.toInt()), T.dark) }
     }
 
     private fun bougainvillea(p: Pix, r: Rng) {
@@ -478,23 +569,5 @@ object TopScene {
             l.set(fx, fy, col); if (col != T.leaf && r.f() < 0.5f) l.set(fx + 1, fy, col)
         }
         p.blit(l.outlined(), 0, 0)
-    }
-
-    /** 직접 놓기 화면: 칸이 보이고, 든 물건과 놓을 수 있는 칸이 표시된다. */
-    private fun editOverlay(p: Pix) {
-        for (y in FLOOR until H) for (x in 0 until W) {
-            val onLine = x % TILE_W == 0 || (y - FLOOR) % TILE_H == 0
-            if (onLine && (x + y) % 2 == 0) p.set(x, y, T.white)
-        }
-        // 놓을 수 있는 칸 둘(연두), 들고 있는 책 더미
-        for ((tx, ty) in listOf(4 to 5, 5 to 5)) {
-            val x = tx * TILE_W; val y = FLOOR + ty * TILE_H
-            for (j in 1 until TILE_H) for (i in 1 until TILE_W) if ((i + j) % 2 == 0) p.set(x + i, y + j, T.leafHi)
-            p.rect(x, y, TILE_W + 1, 1, T.leafLo); p.rect(x, y + TILE_H, TILE_W + 1, 1, T.leafLo)
-            p.rect(x, y, 1, TILE_H, T.leafLo); p.rect(x + TILE_W, y, 1, TILE_H + 1, T.leafLo)
-        }
-        val s = Stuff.books; val lx = 4 * TILE_W + 4; val ly = FLOOR + 5 * TILE_H - 4
-        p.shade(lx + s.w / 2, ly + s.h + 5, s.w / 2f, 2f)
-        p.blit(s.padded().outlined(T.white), lx - 1, ly - 1)
     }
 }

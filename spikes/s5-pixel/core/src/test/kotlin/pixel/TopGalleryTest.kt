@@ -5,7 +5,7 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 
-/** 둘째 판 갤러리(td-*.png): 3/4 탑다운 장면과 세 가지 결정의 후보. */
+/** 둘째 판 갤러리(td-*.png): 3/4 탑다운 장면, 캐릭터와 꾸미기. */
 class TopGalleryTest {
     private val out = File(System.getProperty("gallery.out")).apply { mkdirs() }
 
@@ -15,35 +15,35 @@ class TopGalleryTest {
         ImageIO.write(img, "png", File(out, name))
     }
 
-    private fun lineup(looks: List<Look>, reading: Boolean = false): Pix {
-        val p = Pix(looks.size * 24, 36)
-        for (y in 0 until p.h) for (x in 0 until p.w) p.set(x, y, if (((x / 12) + (y / 12)) % 2 == 0) T.floorA else T.floorB)
-        looks.forEachIndexed { i, l -> val s = Chibi.draw(l, reading); p.shade(i * 24 + 12, 32, 7f, 1.6f); p.blit(s, i * 24 + 4, 32 - s.h + 1) }
+    private fun lineup(looks: List<Look>, pose: Pose = Pose.STAND, cell: Int = 26): Pix {
+        val p = Pix(looks.size * cell, 40)
+        for (y in 0 until p.h) for (x in 0 until p.w) p.set(x, y, if (((x / 13) + (y / 13)) % 2 == 0) T.floorA else T.floorB)
+        looks.forEachIndexed { i, l -> val s = Chibi.draw(l, pose); p.shade(i * cell + cell / 2, 36, 8f, 1.8f); p.blit(s, i * cell + (cell - Chibi.W) / 2, 37 - s.h) }
         return p
     }
 
     @Test fun scenes() {
         save(TopScene.build(TopInput(7, 9)), 6, "td-scene-day.png")
         save(TopScene.build(TopInput(7, 9)).dusk(), 6, "td-scene-dusk.png")
-        save(TopScene.build(TopInput(7, 0, plants = 1)), 6, "td-scene-first-day.png")
+        save(TopScene.build(TopInput(7, 3, slots = true)), 6, "td-scene-slots.png")
+        save(TopScene.build(TopInput(7, 9, look = Look(skin = 2, hair = Hair.LONG, hairColor = 1, headwear = Headwear.FLOWER, wearColor = T.pink, shirt = T.pink, accent = T.white, shorts = T.white))), 6, "td-scene-friend.png")
     }
 
-    @Test fun decision1Face() {
-        save(lineup(Face.entries.map { Chibi.look(0, 0, Hair.SHORT, face = it) }), 12, "td-face.png")
-        save(lineup(Face.entries.map { Chibi.look(0, 0, Hair.HAT, face = it) }), 12, "td-face-hat.png")
-    }
-
-    @Test fun decision2Looks() {
+    @Test fun characters() {
         save(lineup(listOf(
-            Chibi.look(0, 0, Hair.HAT), Chibi.look(1, 1, Hair.LONG, shirt = T.pink, stripe = T.white, shorts = T.white),
-            Chibi.look(2, 1, Hair.BUN, shirt = T.lemon, stripe = T.lemon, shorts = T.blue), Chibi.look(0, 2, Hair.SHORT, shirt = T.white, stripe = T.red, shorts = T.terra),
-            Chibi.look(1, 3, Hair.LONG, shirt = T.leaf, stripe = T.leafHi, shorts = T.navy), Chibi.look(2, 4, Hair.HAT, shirt = T.purple, stripe = T.white, shorts = T.navy),
-        )), 10, "td-looks.png")
-        save(TopScene.build(TopInput(7, 9, look = Chibi.look(1, 1, Hair.LONG, shirt = T.pink, stripe = T.white, shorts = T.white))), 6, "td-scene-friend.png")
-    }
-
-    @Test fun decision3Placement() {
-        save(TopScene.build(TopInput(7, 3, mode = Mode.SLOTS)), 6, "td-place-auto.png")
-        save(TopScene.build(TopInput(7, 9, mode = Mode.EDIT)), 6, "td-place-free.png")
+            Chibi.ME,
+            Look(skin = 1, hair = Hair.LONG, hairColor = 1, headwear = Headwear.FLOWER, wearColor = T.pink, shirt = T.pink, accent = T.white, shorts = T.white),
+            Look(skin = 3, hair = Hair.BUN, hairColor = 1, top = Top.PLAIN, shirt = T.lemon, shorts = T.blue),
+            Look(skin = 0, hair = Hair.PART, hairColor = 2, eyewear = Eyewear.GLASSES, accent = T.red, shorts = T.terra),
+            Look(skin = 2, hair = Hair.TWIN, hairColor = 3, top = Top.DOTS, shirt = T.leaf, accent = T.leafHi),
+            Look(skin = 1, hair = Hair.BOB, hairColor = 4, headwear = Headwear.RIBBON, wearColor = T.purple, shirt = T.purple, accent = T.white),
+            Look(skin = 3, hair = Hair.SHORT, hairColor = 6, headwear = Headwear.CAP, wearColor = T.red, eyewear = Eyewear.SHADES, top = Top.PLAIN, shirt = T.navy, shorts = T.wallLo),
+            Look(skin = 0, hair = Hair.BOB, hairColor = 7, headwear = Headwear.BAND, wearColor = T.lemon, top = Top.DOTS, shirt = T.white, accent = T.pink, shorts = T.pinkLo),
+        )), 8, "td-looks.png")
+        save(lineup(Hair.entries.map { Look(hair = it, hairColor = 5) }), 8, "td-opt-hair.png")
+        save(lineup(Headwear.entries.map { Look(headwear = it, wearColor = T.red, hair = Hair.BOB, hairColor = 1) }), 8, "td-opt-headwear.png")
+        save(lineup(listOf(Look(eyewear = Eyewear.NONE), Look(eyewear = Eyewear.GLASSES), Look(eyewear = Eyewear.SHADES), Look(top = Top.STRIPE, accent = T.red), Look(top = Top.PLAIN, shirt = T.lemon), Look(top = Top.DOTS, shirt = T.pink, accent = T.white))), 8, "td-opt-wear.png")
+        save(lineup((0..3).map { Look(skin = it, hairColor = it * 2 + 1) } + (0..3).map { Look(hairColor = it * 2, hair = Hair.PART) }), 8, "td-opt-color.png")
+        save(lineup(listOf(Chibi.ME, Chibi.ME), Pose.BOOK).let { it }, 8, "td-pose-book.png")
     }
 }
