@@ -25,3 +25,7 @@ node_modules/
 
 # 화면 사진 시험 결과(CI가 찍어 올린다)
 app/screenshots/
+
+# 조사 노트·보고서(비공개 문서 저장소가 관리한다)
+/research_notes/
+/reports/
