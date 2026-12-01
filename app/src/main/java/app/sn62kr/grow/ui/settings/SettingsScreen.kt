@@ -121,7 +121,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onActivities: () -
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let { vm.export(ctx, it) } }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.import(ctx, it) } }
-    val fileName = "${ctx.getString(R.string.app_name)}-$today.json"
+    val fileName = "${Backup.FILE_PREFIX}-$today.json"
     val hasPermission = Build.VERSION.SDK_INT < 33 ||
         ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
 

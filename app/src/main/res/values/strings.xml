@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 문구 원본은 docs/spec-draft.md 2절(D56: "기록·집중·달성·생산성·목표"를 쓰지 않는다). 영어는 단계 4에서 다시 본다 -->
 <resources>
-    <string name="app_name" translatable="false">grow-timer</string>
+    <string name="app_name">Limonata</string>
 
     <!-- 첫 실행 -->
     <string name="onboard_intro">Time for what you love is a little vacation.</string>

@@ -84,7 +84,7 @@ object ShareCard {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "card-${System.currentTimeMillis()}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/" + ctx.getString(R.string.app_name))
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Limonata")
         }
         val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
         return ctx.contentResolver.openOutputStream(uri)?.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: false

@@ -24,7 +24,7 @@ object OpenLibrary {
     private fun get(url: String): JsonObject? = runCatching {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000; c.readTimeout = 15_000 // Open Library는 가끔 10초 넘게 걸린다(M6 에뮬레이터에서 한 번 넘었다)
-        c.setRequestProperty("user-agent", "grow-timer-android (open source)") // 이름·연락처는 넣지 않는다
+        c.setRequestProperty("user-agent", "limonata-android (open source)") // 이름·연락처는 넣지 않는다
         try {
             val code = c.responseCode
             if (code != 200) { android.util.Log.w("OpenLibrary", "HTTP $code"); null }

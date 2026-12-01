@@ -162,6 +162,7 @@
     <string name="set_backup_note">기기 백업이 켜져 있으면 자동으로도 백업돼요.</string>
     <string name="set_exported">내보냈어요.</string>
     <string name="set_imported">활동 %1$d개와 기록 %2$d건을 더했어요. 이미 있던 %3$d건은 건너뛰었어요.</string>
+    <string name="app_name">리모나타</string>
     <string name="import_not_ours">이 파일은 %1$s 백업 파일이 아니에요.</string>
     <string name="import_newer">더 새 버전에서 만든 백업이에요. 앱을 업데이트해 주세요.</string>
     <string name="import_broken">파일을 읽지 못했어요.</string>

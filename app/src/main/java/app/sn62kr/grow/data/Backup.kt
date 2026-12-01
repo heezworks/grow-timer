@@ -8,7 +8,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * 백업 파일(JSON 한 개, design.md 5절). S4에서 3,000건 어림 약 710KB.
- * format 글자는 앱 이름이 정해지면 바꾼다 — 그 전 파일도 읽을 수 있게 옛 이름을 [Backup.FORMATS]에 남긴다.
+ * format 글자는 앱 이름을 따른다(limonata-backup, 2026-12-01). 그 전 파일도 읽을 수 있게 옛 이름을 [Backup.FORMATS]에 남긴다.
  * 익명 키·친구는 M4b에서 넣는다(필드는 지금 없다. 모르는 필드는 읽을 때 무시한다).
  */
 @Serializable
@@ -48,8 +48,10 @@ data class BackupFile(
 )
 
 object Backup {
-    const val FORMAT = "grow-timer-backup"
-    val FORMATS = setOf(FORMAT)
+    const val FORMAT = "limonata-backup"
+    val FORMATS = setOf(FORMAT, "grow-timer-backup") // 옛 이름(이름이 정해지기 전 판)의 파일도 읽는다
+    /** 파일·폴더 이름은 언어와 상관없이 이 글자(한국어 폰에서도 limonata-날짜.json). */
+    const val FILE_PREFIX = "limonata"
     const val VERSION = 1
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }

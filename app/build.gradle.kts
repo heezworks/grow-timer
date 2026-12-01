@@ -16,7 +16,7 @@ android {
         version = release(37) { minorApiLevel = 2 }
     }
     defaultConfig {
-        applicationId = "app.sn62kr.growtimer" // 임시. 공개 이름이 정해지면 com.heezworks.<이름>(Heez 조직 계정, 플랜바스와 같은 방식)
+        applicationId = "com.heezworks.limonata" // 공개 이름 Limonata(리모나타, D72). Heez 조직 계정, 플랜바스와 같은 방식(D71). Play 첫 업로드 때 영구 고정
         minSdk = 26
         targetSdk = 36
         versionCode = 1
