@@ -16,15 +16,16 @@ android {
         version = release(37) { minorApiLevel = 2 }
     }
     defaultConfig {
-        applicationId = "app.sn62kr.growtimer" // 임시. 공개 이름이 정해지면 app.sn62kr.<이름>
+        applicationId = "app.sn62kr.growtimer" // 임시. 공개 이름이 정해지면 com.heezworks.<이름>(Heez 조직 계정, 플랜바스와 같은 방식)
         minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    // 업로드 키는 저장소 밖(keystore.properties, .gitignore). 없으면 릴리스를 디버그 키로 서명한다 — 이 맥에서 R8 결과를 시험하는 용도뿐이다.
-    val ks = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+    // 업로드 키는 저장소 밖 ~/.grow-timer/upload.properties(storeFile·storePassword·keyAlias·keyPassword, 플랜바스의 ~/.unimog와 같은 방식).
+    // 없으면(CI 등) 릴리스를 디버그 키로 서명한다 — R8 결과를 시험하는 용도뿐이다. 앱 서명 키는 Play가 만든다.
+    val ks = File(System.getProperty("user.home"), ".grow-timer/upload.properties").takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
     signingConfigs {
         if (ks != null) create("upload") {
             storeFile = file(ks.getProperty("storeFile")); storePassword = ks.getProperty("storePassword")

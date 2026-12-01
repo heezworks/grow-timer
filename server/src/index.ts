@@ -117,6 +117,8 @@ export default {
       if (!b || typeof b.key !== "string" || b.key.length < 32 || b.key.length > 128) return err(400, "bad")
       const ip = req.headers.get("cf-connecting-ip") ?? "local"
       const ipHash = await sha256(ip + "|" + day()) // 하루가 지나면 이어 볼 수 없다
+      // IPv4는 좁아서 해시도 되짚을 수 있다 — 지난날의 줄은 바로 지워 하루 넘게 두지 않는다(처리방침)
+      await env.DB.prepare("DELETE FROM ip_day WHERE day < ?1").bind(day()).run()
       const n = await env.DB.prepare("INSERT INTO ip_day VALUES (?1, ?2, 1) ON CONFLICT DO UPDATE SET n = n + 1 RETURNING n")
         .bind(ipHash, day()).first<{ n: number }>()
       if ((n?.n ?? 0) > LIMITS.registersPerIpPerDay) return err(429, "limit")
@@ -209,10 +211,12 @@ export default {
       return json(200, { ok: true })
     }
 
-    // 기기와 그 흔적을 지운다(앱의 "친구 기능 끄기").
+    // 기기와 그 흔적을 모두 지운다(앱의 "친구 기능 끄기"). 처리방침이 이것을 약속한다 — 막기·신고 기록도 남기지 않는다.
     if (m === "DELETE" && path === "/v1/devices/me") {
       await env.DB.batch([
         env.DB.prepare("DELETE FROM link WHERE a = ?1 OR b = ?1").bind(me.id),
+        env.DB.prepare("DELETE FROM block WHERE a = ?1 OR b = ?1").bind(me.id),
+        env.DB.prepare("DELETE FROM report WHERE reporter = ?1 OR target = ?1").bind(me.id),
         env.DB.prepare("DELETE FROM device WHERE id = ?1").bind(me.id),
       ])
       return json(200, { ok: true })
