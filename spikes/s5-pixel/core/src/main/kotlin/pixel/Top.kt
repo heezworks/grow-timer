@@ -16,11 +16,11 @@ private fun c(hex: Long) = (0xFF000000 or hex).toInt()
 object T {
     val line = c(0x4A3049)          // 외곽선: 검정이 아니라 짙은 자두색
     val sky0 = c(0x9FDCF2); val sky1 = c(0xC9EEF6); val cloud = c(0xFFFDF7); val cloudLo = c(0xDDEFF6)
-    val sea = c(0x4DB7D8); val seaLo = c(0x3393C4); val seaHi = c(0xA6E6EA); val isle = c(0x8FCFB4)
-    val wall = c(0xFFF8EA); val wallLo = c(0xEBD9CB); val wallSh = c(0xCDB5C6)
-    val floorA = c(0xF6D8B8); val floorB = c(0xF1CBA6); val grout = c(0xE2B38F)
+    val sea = c(0x3FA9D6); val seaLo = c(0x2B80C0); val seaHi = c(0x93DEEA); val seaDeep = c(0x236BAE); val isle = c(0x7FC3A6)
+    val wall = c(0xFFF4DF); val wallLo = c(0xEBD3BC); val wallSh = c(0xC9A9B5); val wallDot = c(0xDDC2AC)
+    val floorA = c(0xE9BC92); val floorB = c(0xE2AE84); val grout = c(0xC48A66); val floorHi = c(0xF3CFA8); val floorLo = c(0xD39B74)
     val wood = c(0xBF7F58); val woodLo = c(0x92594A); val woodHi = c(0xE0AC7E)
-    val leaf = c(0x7DC47A); val leafLo = c(0x4E9B6C); val leafHi = c(0xBDE59C); val olive = c(0x9CC3A0); val oliveLo = c(0x6B9A80)
+    val leaf = c(0x62B65C); val leafLo = c(0x3B8B55); val leafHi = c(0xA9DE7C); val olive = c(0x8DBA90); val oliveLo = c(0x5B8E74)
     val terra = c(0xE2805A); val terraLo = c(0xB85B4C); val terraHi = c(0xF6A87E)
     val lemon = c(0xFFD95E); val lemonLo = c(0xEFAC3C)
     val pink = c(0xF58FB4); val pinkLo = c(0xD4608F); val red = c(0xEC6A5E); val purple = c(0xA98BE0); val purpleLo = c(0x7C63B8)
@@ -38,14 +38,33 @@ fun shadeOf(v: Int): Int = (0xFF shl 24) or (((v shr 16 and 255) * 0.86f).toInt(
 /** 겹: 따로 그린 뒤 외곽선을 두르고 장면에 얹는다. */
 fun layer() = Pix(TopScene.W, TopScene.H)
 
-fun Pix.outlined(col: Int = T.line): Pix {
+/** 닿은 면의 짙은 색(외곽선용). */
+fun edgeOf(n: Int): Int {
+    val r = ((n shr 16 and 255) * 0.36f + 74 * 0.26f).toInt(); val g = ((n shr 8 and 255) * 0.30f + 48 * 0.26f).toInt(); val b = ((n and 255) * 0.36f + 73 * 0.26f).toInt()
+    return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+}
+
+/** 겹에 외곽선을 두른다. soft면 한 색(자두색)이 아니라 닿은 면의 짙은 색으로 — 딱딱한 테가 풀린다. */
+fun Pix.outlined(col: Int = T.line, soft: Boolean = true): Pix {
     val o = Pix(w, h)
     for (y in 0 until h) for (x in 0 until w) {
         val v = get(x, y)
-        if (v != 0) o.d[y * w + x] = v
-        else if (get(x - 1, y) != 0 || get(x + 1, y) != 0 || get(x, y - 1) != 0 || get(x, y + 1) != 0) o.d[y * w + x] = col
+        if (v != 0) { o.d[y * w + x] = v; continue }
+        val n = intArrayOf(get(x, y + 1), get(x, y - 1), get(x + 1, y), get(x - 1, y)).firstOrNull { it != 0 } ?: continue
+        o.d[y * w + x] = if (soft) edgeOf(n) else col
     }
     return o
+}
+
+/** 글자 격자에 박아 둔 외곽선(O)을 닿은 면의 짙은 색으로 바꾼다. */
+fun Pix.soften(): Pix {
+    val out = d.copyOf()
+    for (y in 0 until h) for (x in 0 until w) if (get(x, y) == T.line) {
+        val n = intArrayOf(get(x, y + 1), get(x, y - 1), get(x + 1, y), get(x - 1, y)).firstOrNull { it != 0 && it != T.line } ?: continue
+        out[y * w + x] = edgeOf(n)
+    }
+    for (i in out.indices) d[i] = out[i]
+    return this
 }
 
 fun Pix.padded(n: Int = 1): Pix { val o = Pix(w + 2 * n, h + 2 * n); o.blit(this, n, n); return o }
@@ -332,7 +351,6 @@ object Chibi {
         p.blit(sprite(HEAD, m), 0, PAD)
         FRONT[look.hair]?.let { (row, g) -> p.blit(sprite(g, m), 0, PAD + row) }
         mergeHair(p, hair, hairHi)
-        softOutline(p)
         when (look.eyewear) {
             Eyewear.GLASSES -> { // 윗테와 옆테만(볼과 입을 가리지 않게)
                 val fr = c(0x8A6A5A)
@@ -351,7 +369,7 @@ object Chibi {
             }
             else -> {}
         }
-        return p
+        return p.soften()
     }
 
     /** 머리카락 덩어리 안에 남은 외곽선을 지운다(뒤 머리와 머리통이 한 덩어리로 보이게). */
@@ -362,16 +380,6 @@ object Chibi {
             for (y in 0 until p.h) for (x in 0 until p.w) if (p.get(x, y) == T.line && ((isHair(x - 1, y) && isHair(x + 1, y)) || (isHair(x, y - 1) && isHair(x, y + 1)))) hits += x to y
             for ((x, y) in hits) p.set(x, y, hair)
         }
-    }
-    /** 외곽선을 한 색으로 두르지 않고, 닿아 있는 면의 짙은 색으로 바꾼다(머리는 짙은 머리색, 살은 짙은 살색). 딱딱한 테가 풀린다. */
-    private fun softOutline(p: Pix) {
-        val out = p.d.copyOf()
-        for (y in 0 until p.h) for (x in 0 until p.w) if (p.get(x, y) == T.line) {
-            val n = listOf(p.get(x, y + 1), p.get(x, y - 1), p.get(x + 1, y), p.get(x - 1, y)).firstOrNull { it != 0 && it != T.line } ?: continue
-            val r = ((n shr 16 and 255) * 0.36f + 74 * 0.26f).toInt(); val g = ((n shr 8 and 255) * 0.30f + 48 * 0.26f).toInt(); val b = ((n and 255) * 0.36f + 73 * 0.26f).toInt()
-            out[y * p.w + x] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
-        }
-        for (i in out.indices) p.d[i] = out[i]
     }
     val ME = Look(headwear = Headwear.STRAW)
 }
@@ -395,7 +403,7 @@ OOOOOOOOOOO
 .OTTTTTTtO.
 ..OTTTTtO..
 ..OOOOOOO..
-""", M)
+""", M).soften()
     val bigPot = sprite("""
 ..OOOOOOOOO..
 .OsssssssssO.
@@ -407,7 +415,7 @@ OOOOOOOOOOOOO
 ..OTTTTTTtO..
 ..OTTTTTTtO..
 ...OOOOOOO...
-""", M)
+""", M).soften()
     val guitar = sprite("""
 ...OOO...
 ..OwwwO..
@@ -427,7 +435,7 @@ OGGGGGGGO
 OgGGGGGgO
 .OggggggO
 ..OOOOOO.
-""", M)
+""", M).soften()
     val basket = sprite("""
 ...OOO.OOO....
 ..OPPPOLLLO...
@@ -440,7 +448,7 @@ OGGGGGGGGGGGGO
 .OGgGgGgGgGgO.
 .OggggggggggO.
 ..OOOOOOOOOO..
-""", M)
+""", M).soften()
     val hat = sprite("""
 .....OOOOOO.....
 ....OLLLLLLO....
@@ -449,7 +457,7 @@ OGGGGGGGGGGGGO
 OLLLLLLLLLLLLLLO
 .OOlllllllllllOO
 ...OOOOOOOOOOO..
-""", M)
+""", M).soften()
     val lantern = sprite("""
 ..OOO..
 ..OkO..
@@ -461,7 +469,7 @@ OkYYYkO
 OkYYYkO
 .OkkkO.
 .OOOOO.
-""", M)
+""", M).soften()
     val pitcher = sprite("""
 .OOOOO..
 OaaaaaOO.
@@ -470,7 +478,7 @@ OLlLLLOaO
 OLLLlLOO.
 OLLLLLO..
 .OOOOO...
-""", M)
+""", M).soften()
     val glass = sprite("""
 ...P.
 ..P..
@@ -478,7 +486,7 @@ OaPaO
 OLLLO
 OLlLO
 .OOO.
-""", M)
+""", M).soften()
     val books = sprite("""
 .OOOOOOOOOO.
 OhhhhhhhhhhO
@@ -490,7 +498,7 @@ OBBBBBBBBBwO
 OOOOOOOOOOOO
 OEEEEEEEEEwO
 OOOOOOOOOOOO
-""", M)
+""", M).soften()
     val camera = sprite("""
 ..OOO.....
 .OnnnOOOO.
@@ -500,7 +508,7 @@ ONNOOONNNO
 ONOaaaONNO
 ONNOOONNNO
 OOOOOOOOOO
-""", M)
+""", M).soften()
     val sandals = sprite("""
 .OO..OO.
 OTTOOTTO
@@ -508,12 +516,12 @@ OtTOOtTO
 OTTOOTTO
 OTTOOTTO
 .OO..OO.
-""", M)
+""", M).soften()
 
     /** 놓일 자리: 아직 없는 물건은 점선 윤곽만 보인다(도감의 빈 칸과 같은 생각). */
     fun ghost(s: Pix): Pix {
         val o = Pix(s.w, s.h)
-        for (y in 0 until s.h) for (x in 0 until s.w) if (s.get(x, y) == T.line && (x + y) % 2 == 0) {
+        for (y in 0 until s.h) for (x in 0 until s.w) if (s.get(x, y) != 0 && (x + y) % 2 == 0) {
             val edge = s.get(x - 1, y) == 0 || s.get(x + 1, y) == 0 || s.get(x, y - 1) == 0 || s.get(x, y + 1) == 0
             if (edge) o.set(x, y, T.woodLo)
         }
@@ -537,27 +545,42 @@ object TopScene {
         p.rect(0, 0, W, HORIZON, T.sky0); p.rect(0, 13, W, HORIZON - 13, T.sky1)
         for (x in 0 until W) if (x % 2 == 0) p.set(x, 12, T.sky1)
         cloud(p, 12, 5, 22); cloud(p, 120, 9, 16); cloud(p, 72, 2, 10)
-        // 먼 섬과 바다: 먼 바다는 밝고 가까운 바다는 짙다
-        p.ellipse(150, HORIZON, 22f, 4f, T.isle)
+        // 먼 섬과 바다: 멀수록 밝고 가까울수록 짙다. 물결은 짧은 활 모양
+        p.ellipse(150, HORIZON, 22f, 4f, T.isle); p.ellipse(146, HORIZON, 12f, 2.4f, T.leaf)
         p.rect(0, HORIZON, W, WALL - HORIZON, T.sea)
         p.rect(0, HORIZON, W, 2, T.seaHi)
-        p.rect(0, WALL - 13, W, 13, T.seaLo)
-        for (x in 0 until W) if ((x / 3) % 2 == 0) p.set(x, WALL - 14, T.seaLo)
-        repeat(16) { val x = r.i(W); val y = HORIZON + 4 + r.i(WALL - HORIZON - 8); p.hline(x, x + 2 + r.i(5), y, T.seaHi) }
+        p.rect(0, WALL - 16, W, 16, T.seaLo); p.rect(0, WALL - 6, W, 6, T.seaDeep)
+        for (x in 0 until W) { if ((x / 3) % 2 == 0) p.set(x, WALL - 17, T.seaLo); if ((x / 2) % 3 == 0) p.set(x, WALL - 7, T.seaDeep) }
+        repeat(22) {
+            val x = r.i(W); val y = HORIZON + 4 + r.i(WALL - HORIZON - 7); val len = 2 + r.i(4)
+            val col = if (y > WALL - 16) T.sea else T.seaHi
+            p.hline(x, x + len, y, col); p.set(x - 1, y + 1, col); p.set(x + len + 1, y + 1, col)
+        }
         val bx = 104 + r.i(16); val boat = layer()
         for (k in 0..5) boat.hline(bx - k, bx, HORIZON + 1 + k, T.white)
         boat.hline(bx - 6, bx + 3, HORIZON + 7, T.terra)
         p.blit(boat.outlined(), 0, 0)
+        p.hline(bx - 8, bx + 5, HORIZON + 9, T.seaHi)
 
-        // 바닥: 두 톤 타일
+        // 바닥: 결이 있는 타일. 타일마다 왼쪽 위 모서리는 밝고 오른쪽 아래는 어둡다, 군데군데 점
         for (y in FLOOR until H) for (x in 0 until W) {
-            val tx = x / TILE_W; val ty = (y - FLOOR) / TILE_H
-            val edge = x % TILE_W == 0 || (y - FLOOR) % TILE_H == 0
-            p.set(x, y, if (edge) T.grout else if ((tx + ty) % 2 == 0) T.floorA else T.floorB)
+            val tx = x / TILE_W; val ty = (y - FLOOR) / TILE_H; val ix = x % TILE_W; val iy = (y - FLOOR) % TILE_H
+            val base = if ((tx + ty) % 2 == 0) T.floorA else T.floorB
+            p.set(x, y, when {
+                ix == 0 || iy == 0 -> T.grout
+                ix == 1 || iy == 1 -> T.floorHi
+                ix == TILE_W - 1 || iy == TILE_H - 1 -> T.floorLo
+                else -> base
+            })
         }
-        // 난간(회벽): 윗면과 앞면
+        val speck = Rng(inp.seed * 31 + 5)
+        repeat(170) { val x = speck.i(W); val y = FLOOR + speck.i(H - FLOOR); if (p.get(x, y) == T.floorA || p.get(x, y) == T.floorB) p.set(x, y, if (speck.f() < 0.6f) T.floorLo else T.floorHi) }
+        // 난간(회벽): 윗면(덮개돌)과 앞면. 앞면에는 돌 이음매와 거친 점
         p.rect(0, WALL, W, 6, T.wall); p.rect(0, WALL + 6, W, FLOOR - WALL - 6, T.wallLo)
-        p.hline(0, W - 1, WALL - 1, T.line); p.hline(0, W - 1, WALL + 6, T.wallSh); p.hline(0, W - 1, FLOOR, T.line)
+        p.hline(0, W - 1, WALL - 1, edgeOf(T.wall)); p.hline(0, W - 1, WALL + 5, T.wallLo); p.hline(0, W - 1, WALL + 6, T.wallSh); p.hline(0, W - 1, FLOOR, edgeOf(T.wallLo))
+        var jx = 14; while (jx < W) { p.vline(jx, WALL, WALL + 4, T.wallLo); jx += 30 }
+        jx = 28; while (jx < W) { p.vline(jx, WALL + 8, FLOOR - 1, T.wallDot); jx += 30 }
+        repeat(60) { val x = speck.i(W); val y = WALL + 8 + speck.i(FLOOR - WALL - 9); p.set(x, y, T.wallDot) }
         for (x in 0 until W) for (y in FLOOR + 1..FLOOR + 3) p.shade(x, y, 0.6f, 0.6f)
 
         // 그늘 먼저: 파라솔, 탁자, 큰 화분
