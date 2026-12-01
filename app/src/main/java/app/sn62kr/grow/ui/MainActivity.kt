@@ -52,6 +52,8 @@ import app.sn62kr.grow.ui.activities.ActivitiesScreen
 import app.sn62kr.grow.ui.activities.ActivitiesViewModel
 import app.sn62kr.grow.ui.home.HomeRoute
 import app.sn62kr.grow.ui.recap.RecapScreen
+import app.sn62kr.grow.ui.activity.ActivityScreen
+import app.sn62kr.grow.ui.activity.ActivityViewModel
 import app.sn62kr.grow.ui.recap.RecapViewModel
 import app.sn62kr.grow.core.stats.Span
 import app.sn62kr.grow.ui.home.HomeViewModel
@@ -88,6 +90,8 @@ private object Routes {
     const val SETTINGS = "settings"
     const val LICENSES = "licenses"
     const val RECAP = "recap/{span}/{offset}"
+    const val ACTIVITY = "activity/{id}"
+    fun activity(id: String) = "activity/$id"
     fun recap(span: Span, offset: Int) = "recap/${span.name}/$offset"
 }
 
@@ -132,7 +136,8 @@ private fun AppNav(g: Graph) {
                 onRecap = { nav.navigate(Routes.recap(Span.WEEK, 1)) })
         }
         composable(Routes.YEAR) {
-            YearScreen(viewModel { YearViewModel(g) }, Modifier.statusBarsPadding(), onRecap = { nav.navigate(Routes.recap(Span.WEEK, 0)) })
+            YearScreen(viewModel { YearViewModel(g) }, Modifier.statusBarsPadding(), onRecap = { nav.navigate(Routes.recap(Span.WEEK, 0)) },
+                onActivity = { nav.navigate(Routes.activity(it)) })
         }
         composable(Routes.FRIENDS) { FriendsScreen(viewModel { FriendsViewModel(g) }) }
         composable(Routes.PLANT) {
@@ -146,6 +151,10 @@ private fun AppNav(g: Graph) {
                 onActivities = { nav.navigate(Routes.ACTIVITIES) }, onLicenses = { nav.navigate(Routes.LICENSES) })
         }
         composable(Routes.LICENSES) { LicensesScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.ACTIVITY) { e ->
+            val id = e.arguments?.getString("id") ?: ""
+            ActivityScreen(viewModel(key = "activity-$id") { ActivityViewModel(g, id) }, onBack = { nav.popBackStack() })
+        }
         composable(Routes.RECAP) { e ->
             val span = Span.valueOf(e.arguments?.getString("span") ?: Span.WEEK.name)
             val offset = e.arguments?.getString("offset")?.toIntOrNull() ?: 0

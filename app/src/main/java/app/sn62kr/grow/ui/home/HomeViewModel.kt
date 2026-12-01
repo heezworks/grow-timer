@@ -50,6 +50,9 @@ sealed interface HomeEvent {
     data object DayOver : HomeEvent
 }
 
+/** "어땠어요?"를 묻는 가장 짧은 시간: 5분(폴라로이드와 같다). 짧은 것까지 물으면 귀찮다. */
+const val AFTER_MIN_SEC = 5 * 60
+
 /** 이정표에 닿은 순간(재설계 "보상" ①). 한 번 탭으로 닫는다. */
 data class MilestoneHit(val activityName: String, val hours: Int, val next: Int?)
 
@@ -94,6 +97,23 @@ class HomeViewModel(private val g: Graph) : ViewModel() {
     }.stateIn(viewModelScope, stay, null)
 
     val milestone = MutableStateFlow<MilestoneHit?>(null)
+
+    /** 끝낸 뒤 "어땠어요?" 시트. 5분 넘게 보낸 시간에만(폴라로이드와 같은 선). */
+    val after = MutableStateFlow<AfterSession?>(null)
+
+    fun worksFor(activityId: String) = g.records.worksOf(activityId)
+
+    fun skipAfter() { after.value = null }
+
+    /** 남긴 것을 세션에 붙인다. 사진은 줄여서 앱 전용 폴더로 복사한다. */
+    fun saveAfter(a: AfterSession, workId: String?, newWork: String?, note: String, feel: Int?, photo: android.net.Uri?) {
+        after.value = null
+        viewModelScope.launch {
+            val wid = newWork?.let { g.records.addWork(a.activityId, it).id } ?: workId
+            val name = photo?.let { u -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { g.photos.importFrom(g.appContext.contentResolver, u, a.sessionId) } }
+            g.records.setExtras(a.sessionId, wid, note, feel, name)
+        }
+    }
 
     /** 지난주에 보낸 시간이 있고 아직 열거나 닫지 않았으면 안내한다. 지난주와 견주지 않는다 — 쌓인 것만. */
     val recapPrompt: StateFlow<RecapPrompt?> = combine(g.records.allChrono, today, g.weekStartFlow, g.settings.recapSeen) { all, t, ws, seen ->
@@ -170,6 +190,7 @@ class HomeViewModel(private val g: Graph) : ViewModel() {
             val s = g.timer.finish(sec) ?: return@launch
             // 이정표에 닿았으면 그것만 크게 보여 준다(보상 연출은 한 번에 하나, 탭 한 번 — 보고서 "넣지 않는 것")
             val m = hit(t.activityId, actBefore, s.durationSec)
+            if (s.durationSec >= AFTER_MIN_SEC) after.value = AfterSession(s.id, t.activityId, nameOf(t.activityId), s.durationSec)
             if (m != null) milestone.value = m
             else _events.emit(HomeEvent.Finished(nameOf(t.activityId), s.durationSec, growth(before, before + s.durationSec)))
         }

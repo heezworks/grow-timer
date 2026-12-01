@@ -20,6 +20,13 @@ import app.sn62kr.grow.ui.recap.RecapViewModel
 import app.sn62kr.grow.core.stats.Span
 import app.sn62kr.grow.ui.theme.GrowTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import app.sn62kr.grow.core.model.Feel
+import app.sn62kr.grow.data.Records
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
+import app.sn62kr.grow.ui.activity.ActivityScreen
+import app.sn62kr.grow.ui.activity.ActivityViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -106,6 +113,10 @@ class FlowTest {
         clock.advance(22 * 60_000)
         compose.onNodeWithText("끝내기").performClick()
         waitText("뜨개질과 " + nb("32분") + "을 보냈어요. 식물이 조금 달라졌어요.") // 20초 + 32분: 첫 식물이 30분 단계를 넘었다
+        waitText("뜨개질과 " + nb("32분") + "을 보냈어요") // 5분이 넘으면 "어땠어요?" 시트
+        captureScreenRoboImage("screenshots/42-after-sheet.png")
+        compose.onNodeWithText("건너뛰기").performClick()
+        waitFor { compose.onAllNodesWithText("건너뛰기").fetchSemanticsNodes().isEmpty() }
         compose.onRoot().captureRoboImage("screenshots/05-home-today.png")
         compose.onNodeWithText("오늘 " + nb("32분")).assertIsDisplayed()
 
@@ -150,6 +161,8 @@ class FlowTest {
         waitText("끝내기")
         clock.advance(15 * 60_000)
         compose.onNodeWithText("끝내기").performClick()
+        waitText("건너뛰기") // 먼저 "어땠어요?", 닫으면 이정표
+        compose.onNodeWithText("건너뛰기").performClick()
         waitText("독서 · 1시간")
         compose.onAllNodesWithText("어느새 독서와 1시간을 함께 보냈어요. 다음은 5시간이에요.")[0].assertIsDisplayed()
         compose.onRoot().captureRoboImage("screenshots/41-milestone.png")
@@ -184,5 +197,47 @@ class FlowTest {
         waitText("기타 1시간")
         compose.onAllNodesWithText(nb("1시간 5분"))[0].assertIsDisplayed()
         compose.onRoot().captureRoboImage("screenshots/40-recap-week.png")
+    }
+
+    @Test fun afterSheetSavesPieceFeelAndLine() {
+        val a = runBlocking { g.records.addActivity("뜨개질", 1, "knitting") }
+        compose.setContent { AppFrame { HomeRoute(HomeViewModel(g), onActivities = {}) } }
+        waitText("뜨개질")
+        compose.onNodeWithText("시작").performClick()
+        waitText("끝내기")
+        clock.advance(30 * 60_000)
+        compose.onNodeWithText("끝내기").performClick()
+        waitText("새 작품")
+        compose.onNodeWithText("새 작품").performClick()
+        waitFor { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2 }
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("겨울 목도리")
+        compose.onNodeWithText("뿌듯해요").performClick()
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("첫 줄 완성")
+        compose.onNodeWithText("남기기").performClick()
+        waitFor { runBlocking { g.records.sessionsOf(a.id).first().firstOrNull()?.note } == "첫 줄 완성" }
+        val s = runBlocking { g.records.sessionsOf(a.id).first().first() }
+        val w = runBlocking { g.records.worksOf(a.id).first() }
+        assertEquals(listOf("겨울 목도리"), w.map { it.title })
+        assertEquals(w[0].id, s.workId)
+        assertEquals(Feel.PROUD, s.feel)
+    }
+
+    @Test fun activityScreenShowsPiecesAndNotes() {
+        val a = runBlocking {
+            val z = java.time.ZoneId.of("Asia/Seoul"); val t = clock.today()
+            val a = g.records.addActivity("뜨개질", 1, "knitting")
+            val w = g.records.addWork(a.id, "겨울 목도리"); val done = g.records.addWork(a.id, "여름 가방")
+            g.records.setWorkDone(done, true)
+            for (d in 0..6) {
+                val r = g.records.addManual(a.id, t.minusDays(d * 3L), (40 + d * 10) * 60, z, t) as Records.AddResult.Added
+                g.records.setExtras(r.session.id, if (d < 4) w.id else done.id, if (d % 2 == 0) "한 단 더" else null, d % 4, null)
+            }
+            a
+        }
+        compose.setContent { AppFrame { ActivityScreen(ActivityViewModel(g, a.id), onBack = {}) } }
+        waitText("겨울 목도리")
+        waitText("여름 가방")
+        compose.onAllNodesWithText("한 단 더")[0].assertIsDisplayed()
+        compose.onRoot().captureRoboImage("screenshots/43-activity.png")
     }
 }

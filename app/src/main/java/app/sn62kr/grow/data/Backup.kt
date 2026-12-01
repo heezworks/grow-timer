@@ -1,6 +1,8 @@
 package app.sn62kr.grow.data
 
 import app.sn62kr.grow.core.model.Activity
+import app.sn62kr.grow.core.model.Feel
+import app.sn62kr.grow.core.model.Work
 import app.sn62kr.grow.core.model.Session
 import app.sn62kr.grow.core.model.Source
 import kotlinx.serialization.Serializable
@@ -29,7 +31,12 @@ data class BackupActivity(
 data class BackupSession(
     val id: String, val activityId: String, val startUtc: Long, val durationSec: Int,
     val localDate: String, val source: String, val createdAt: Long, val updatedAt: Long,
+    // 성장 기록(형식 1에 더한 칸, 없으면 비움)
+    val workId: String? = null, val note: String? = null, val feel: Int? = null, val photo: String? = null,
 )
+
+@Serializable
+data class BackupWork(val id: String, val activityId: String, val title: String, val createdAt: Long, val doneAt: Long? = null)
 
 @Serializable
 data class BackupReview(
@@ -46,6 +53,7 @@ data class BackupFile(
     val sessions: List<BackupSession>,
     val settings: BackupSettings = BackupSettings(),
     val reviews: List<BackupReview> = emptyList(),
+    val works: List<BackupWork> = emptyList(),
 )
 
 object Backup {
@@ -57,19 +65,20 @@ object Backup {
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-    fun encode(acts: List<Activity>, sessions: List<Session>, settings: BackupSettings, now: Long, reviews: List<Review> = emptyList()): String = json.encodeToString(
+    fun encode(acts: List<Activity>, sessions: List<Session>, settings: BackupSettings, now: Long, reviews: List<Review> = emptyList(), works: List<Work> = emptyList()): String = json.encodeToString(
         BackupFile.serializer(),
         BackupFile(
             FORMAT, VERSION, now,
             acts.map { BackupActivity(it.id, it.name, it.colorIndex, it.iconKey, it.sortOrder, it.archived, it.createdAt, it.firstTime) },
-            sessions.map { BackupSession(it.id, it.activityId, it.startUtc, it.durationSec, it.localDate, it.source.key, it.createdAt, it.updatedAt) },
+            sessions.map { BackupSession(it.id, it.activityId, it.startUtc, it.durationSec, it.localDate, it.source.key, it.createdAt, it.updatedAt, it.workId, it.note, it.feel, it.photo) },
             settings,
             reviews.map { BackupReview(it.id, it.activityId, it.stars, it.line, it.catalogId, it.title, it.shared, it.createdAt) },
+            works.map { BackupWork(it.id, it.activityId, it.title, it.createdAt, it.doneAt) },
         ),
     )
 
     sealed interface Read {
-        data class Ok(val activities: List<Activity>, val sessions: List<Session>, val settings: BackupSettings, val reviews: List<Review> = emptyList()) : Read
+        data class Ok(val activities: List<Activity>, val sessions: List<Session>, val settings: BackupSettings, val reviews: List<Review> = emptyList(), val works: List<Work> = emptyList()) : Read
         /** "「이름」 백업 파일이 아니에요" */
         data object NotOurs : Read
         /** "더 새 버전에서 만든 백업이에요" */
@@ -88,10 +97,12 @@ object Backup {
         val valid = f.sessions.filter { it.durationSec in 1..24 * 3600 && it.localDate.length == 10 }
         return Read.Ok(
             f.activities.map { Activity(it.id, it.name, it.colorIndex, it.iconKey, it.sortOrder, it.archived, it.createdAt, it.firstTime) },
-            valid.map { Session(it.id, it.activityId, it.startUtc, it.durationSec, it.localDate, Source.of(it.source), it.createdAt, it.updatedAt) },
+            valid.map { Session(it.id, it.activityId, it.startUtc, it.durationSec, it.localDate, Source.of(it.source), it.createdAt, it.updatedAt,
+                it.workId, it.note?.take(60), it.feel?.takeIf { f -> f in Feel.ALL }, it.photo?.takeIf { p -> Photos.SAFE.matches(p) }) },
             f.settings,
             f.reviews.filter { it.stars in 1..5 && it.line in 0 until PresetLines.COUNT }
                 .map { Review(it.id, it.activityId, it.stars, it.line, it.catalogId, it.title, it.shared, it.createdAt) },
+            f.works.map { Work(it.id, it.activityId, it.title.take(40), it.createdAt, it.doneAt) },
         )
     }
 }

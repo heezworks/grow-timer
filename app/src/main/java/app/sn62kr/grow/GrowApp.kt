@@ -23,6 +23,8 @@ import app.sn62kr.grow.core.garden.GardenState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import app.sn62kr.grow.data.Backup
+import app.sn62kr.grow.data.BackupZip
+import app.sn62kr.grow.data.Photos
 import app.sn62kr.grow.net.FriendApi
 import app.sn62kr.grow.net.Friends
 import kotlinx.coroutines.flow.combine
@@ -77,16 +79,32 @@ class Graph(
     }
 
     /** 백업 파일 글자. */
+    val photos = Photos(java.io.File(appContext.filesDir, "photos"))
+
     suspend fun exportBackup(): String {
         val (a, s) = records.snapshot()
-        return Backup.encode(a, s, settings.export(), clock.now().wall, reviews.allOnce())
+        return Backup.encode(a, s, settings.export(), clock.now().wall, reviews.allOnce(), records.allWorks())
     }
+
+    /** 내보내기: 사진이 있으면 ZIP(backup.json + photos/), 없으면 JSON 그대로. 파일 확장자는 화면이 정한다. */
+    suspend fun hasPhotos() = records.allPhotos().isNotEmpty()
+
+    suspend fun writeBackup(out: java.io.OutputStream) {
+        val json = exportBackup()
+        val names = records.allPhotos()
+        if (names.isEmpty()) out.write(json.toByteArray()) else BackupZip.write(out, json, photos, names)
+    }
+
+    /** 가져올 파일 읽기: ZIP이면 사진을 폴더에 풀고 JSON을 돌려준다. */
+    fun readBackup(bytes: ByteArray): String? =
+        if (BackupZip.isZip(bytes)) BackupZip.read(bytes.inputStream(), photos) else bytes.decodeToString()
 
     /** 백업 가져오기(합치기). 이 폰에 기록이 없을 때만 정원 씨앗도 가져온다. */
     suspend fun importBackup(r: Backup.Read.Ok): Records.MergeResult {
         val empty = records.totalSec.first() == 0L
         val res = records.merge(r.activities, r.sessions)
         reviews.merge(r.reviews)
+        records.mergeWorks(r.works)
         settings.import(r.settings, takeGardenSeed = empty)
         settings.setOnboarded()
         return res

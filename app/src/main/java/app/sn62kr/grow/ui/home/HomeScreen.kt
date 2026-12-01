@@ -102,8 +102,12 @@ fun HomeRoute(vm: HomeViewModel, onActivities: () -> Unit, onPlant: () -> Unit =
             is Loaded.Value -> r.v?.let { TimerScreen(vm, it, pad) } ?: HomeScreen(vm, pad, onActivities, onPlant, onRecap)
         }
     }
+    // 끝낸 뒤: 먼저 "어땠어요?", 닫히면 이정표(한 번에 하나만 띄운다)
+    val after by vm.after.collectAsStateWithLifecycle()
     val m by vm.milestone.collectAsStateWithLifecycle()
-    m?.let { hit -> MilestoneDialog(hit) { vm.milestone.value = null } }
+    after?.let { a ->
+        AfterSheet(a, vm.worksFor(a.activityId), onSkip = vm::skipAfter) { w, nw, note, feel, photo -> vm.saveAfter(a, w, nw, note, feel, photo) }
+    } ?: m?.let { hit -> MilestoneDialog(hit) { vm.milestone.value = null } }
 }
 
 /** 이정표: "어느새 10시간" — 걸어 놓은 상이 아니라 쌓인 것을 알려 주는 인정. 버튼 하나로 닫는다. */

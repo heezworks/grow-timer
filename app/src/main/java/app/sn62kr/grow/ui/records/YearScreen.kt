@@ -47,7 +47,7 @@ import androidx.compose.foundation.clickable
 
 /** "한 해" 탭(spec 2-4). 성적표가 아니라 올해 다녀온 작은 휴가들 — 누적만, 연속 일수·달성률 없음(D22, Q11). */
 @Composable
-fun YearScreen(vm: YearViewModel, modifier: Modifier = Modifier, onRecap: () -> Unit = {}) {
+fun YearScreen(vm: YearViewModel, modifier: Modifier = Modifier, onRecap: () -> Unit = {}, onActivity: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val grid by vm.grid.collectAsStateWithLifecycle()
     val year by vm.year.collectAsStateWithLifecycle()
@@ -113,7 +113,7 @@ fun YearScreen(vm: YearViewModel, modifier: Modifier = Modifier, onRecap: () -> 
                     leadingContent = { ColorDot(a?.colorIndex ?: 0, 14.dp) },
                     trailingContent = { Text(Text.duration(ctx, sec), style = MaterialTheme.typography.bodyLarge) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                    modifier = Modifier.clickable { vm.reviewing.value = id }.padding(horizontal = 4.dp), // 누르면 그 활동의 후기
+                    modifier = Modifier.clickable { onActivity(id) }.padding(horizontal = 4.dp), // 누르면 그 활동에 쌓인 것(시간·작품·사진·후기)
                 )
             }
         }

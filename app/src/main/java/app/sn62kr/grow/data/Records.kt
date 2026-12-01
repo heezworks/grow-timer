@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import app.sn62kr.grow.core.model.Activity
 import app.sn62kr.grow.core.model.Session
 import app.sn62kr.grow.core.model.Source
+import app.sn62kr.grow.core.model.Work
 import app.sn62kr.grow.core.time.Days
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -15,6 +16,7 @@ import java.util.UUID
 class Records(private val db: GrowDb, private val clock: () -> Long = System::currentTimeMillis) {
     private val activities = db.activities()
     private val sessions = db.sessions()
+    private val works = db.works()
 
     val allActivities: Flow<List<Activity>> = activities.observeAll().map { l -> l.map { it.toModel() } }
 
@@ -114,7 +116,39 @@ class Records(private val db: GrowDb, private val clock: () -> Long = System::cu
     }
 
     /** 모든 기록 지우기(설정, 두 번 묻는다). */
-    suspend fun deleteAll() = db.withTransaction { sessions.deleteAll(); activities.deleteAll() }
+    suspend fun deleteAll() = db.withTransaction { sessions.deleteAll(); works.deleteAll(); activities.deleteAll() }
+
+    // ── 성장 기록: 작품과 끝낼 때 남기는 것 ──
+
+    fun sessionsOf(activityId: String): Flow<List<Session>> = sessions.observeForActivity(activityId).map { l -> l.map { it.toModel() } }
+
+    fun worksOf(activityId: String): Flow<List<Work>> = works.observeFor(activityId).map { l -> l.map { it.toModel() } }
+
+    suspend fun addWork(activityId: String, title: String): Work {
+        val w = Work(UUID.randomUUID().toString(), activityId, title.trim().take(40), clock())
+        works.insert(w.toEntity())
+        return w
+    }
+
+    /** 다 했어요 / 다시 하는 중. */
+    suspend fun setWorkDone(w: Work, done: Boolean) = works.update(w.copy(doneAt = if (done) clock() else null).toEntity())
+
+    suspend fun renameWork(w: Work, title: String) = works.update(w.copy(title = title.trim().take(40)).toEntity())
+
+    /** 작품을 지워도 시간은 남는다(세션은 그대로, 작품 연결만 끊는다). */
+    suspend fun deleteWork(id: String) = db.withTransaction { sessions.unlinkWork(id); works.delete(id) }
+
+    suspend fun session(id: String): Session? = sessions.byId(id)?.toModel()
+
+    /** 끝낼 때 남긴 것. 한 줄은 60자까지. */
+    suspend fun setExtras(id: String, workId: String?, note: String?, feel: Int?, photo: String?) =
+        sessions.setExtras(id, workId, note?.trim()?.take(60)?.ifEmpty { null }, feel, photo)
+
+    suspend fun allWorks(): List<Work> = works.all().map { it.toModel() }
+
+    suspend fun allPhotos(): List<String> = sessions.allPhotos()
+
+    suspend fun mergeWorks(list: List<Work>): Int = db.withTransaction { list.count { works.insert(it.toEntity()) != -1L } }
 
     /** 지우기 되돌리기. 같은 id로 다시 넣는다. */
     suspend fun restoreSession(s: Session) { sessions.insert(s.toEntity()) }

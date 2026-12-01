@@ -3,6 +3,8 @@ package app.sn62kr.grow
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.sn62kr.grow.data.Backup
+import app.sn62kr.grow.data.BackupZip
+import app.sn62kr.grow.data.Records
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -81,8 +83,33 @@ class BackupTest {
         assertEquals(0L, g.records.totalSec.first())
         assertTrue(g.records.allActivities.first().isEmpty())
     }
+    /** 성장 기록(작품·한 줄·느낌·사진 이름)도 백업으로 오고, 사진은 ZIP에 묶여 온다. 이상한 이름은 받지 않는다. */
+    @Test fun growthLogAndPhotosRoundTrip() = runBlocking {
+        val src = testGraph(ctx, FakeClock())
+        val a = src.records.addActivity("뜨개질", 1, "knitting")
+        val w = src.records.addWork(a.id, "겨울 목도리")
+        val s = (src.records.addManual(a.id, java.time.LocalDate.of(2026, 11, 20), 1800, java.time.ZoneId.of("Asia/Seoul"), java.time.LocalDate.of(2026, 12, 1)) as Records.AddResult.Added).session
+        src.photos.dir.mkdirs(); src.photos.file("${s.id}.jpg").writeBytes(byteArrayOf(1, 2, 3))
+        src.records.setExtras(s.id, w.id, "첫 줄 완성", 3, "${s.id}.jpg")
+        val out = java.io.ByteArrayOutputStream(); src.writeBackup(out)
+        assertTrue(BackupZip.isZip(out.toByteArray()))
+
+        val dst = testGraph(ctx, FakeClock()) // 사진 폴더는 같은 앱 폴더라, 받기 전에 지워 둔다
+        dst.photos.file("${s.id}.jpg").delete()
+        val json = dst.readBackup(out.toByteArray())!!
+        dst.importBackup(Backup.decode(json) as Backup.Read.Ok)
+        val got = dst.records.sessionsOf(a.id).first().single()
+        assertEquals(listOf("겨울 목도리"), dst.records.worksOf(a.id).first().map { it.title })
+        assertEquals(Triple("첫 줄 완성", 3, "${s.id}.jpg"), Triple(got.note, got.feel, got.photo))
+        assertEquals(listOf<Byte>(1, 2, 3), dst.photos.file("${s.id}.jpg").readBytes().toList())
+
+        // 폴더 밖으로 쓰려는 이름은 버린다
+        val evil = Backup.decode(json.replace("${s.id}.jpg", "../../evil.jpg")) as Backup.Read.Ok
+        assertEquals(null, evil.sessions.single().photo)
+    }
 }
 
 class PresetLinesTest {
     @org.junit.Test fun linesMatchCount() = org.junit.Assert.assertEquals(app.sn62kr.grow.data.PresetLines.COUNT, app.sn62kr.grow.ui.review.LINES.size)
+
 }

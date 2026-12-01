@@ -1,5 +1,6 @@
 package app.sn62kr.grow.ui.settings
 
+import kotlinx.coroutines.flow.map
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -79,15 +80,16 @@ class SettingsViewModel(private val g: Graph) : ViewModel() {
     fun setNotify(v: Boolean) = viewModelScope.launch { g.settings.setNotify(v); g.rebaseTimer() } // 도는 타이머의 알림을 바로 맞춘다
     fun setWeekStart(v: Int) = viewModelScope.launch { g.settings.setWeekStart(v); app.sn62kr.grow.widget.WidgetUpdates.all(g.appContext) }
 
+    val hasPhotos: StateFlow<Boolean> = g.records.allChrono.map { l -> l.any { it.photo != null } }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     fun export(ctx: android.content.Context, uri: Uri) = viewModelScope.launch {
-        val text = g.exportBackup()
-        val ok = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) } }.isSuccess }
+        val ok = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { g.writeBackup(it) } }.isSuccess }
         if (ok) { g.settings.setLastBackup(g.clock.now().wall); messages.emit(ctx.getString(R.string.set_exported)) }
         else messages.emit(ctx.getString(R.string.import_broken))
     }
 
     fun import(ctx: android.content.Context, uri: Uri) = viewModelScope.launch {
-        val text = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull() }
+        val text = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { g.readBackup(it.readBytes()) } }.getOrNull() }
         val msg = when (val r = if (text == null) Backup.Read.Broken else Backup.decode(text)) {
             is Backup.Read.Ok -> g.importBackup(r).let { ctx.getString(R.string.set_imported, it.activitiesAdded, it.sessionsAdded, it.skipped) }
             Backup.Read.NotOurs -> ctx.getString(R.string.import_not_ours, ctx.getString(R.string.app_name))
@@ -101,6 +103,7 @@ class SettingsViewModel(private val g: Graph) : ViewModel() {
         g.timer.finish(null) // 도는 타이머도 버린다
         g.records.deleteAll()
         g.reviews.deleteAll()
+        withContext(Dispatchers.IO) { g.photos.dir.deleteRecursively() } // 성장 기록 사진도(폰 안에만 있던 것)
         messages.emit(ctx.getString(R.string.delete_all_done))
     }
 }
@@ -119,9 +122,12 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onActivities: () -
     var deleteStep by remember { mutableStateOf(0) }
     val today = java.time.LocalDate.now()
 
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let { vm.export(ctx, it) } }
+    // 사진이 있으면 ZIP, 없으면 JSON(옛 판과 같은 모양)
+    val exportJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let { vm.export(ctx, it) } }
+    val exportZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri -> uri?.let { vm.export(ctx, it) } }
+    val withPhotos by vm.hasPhotos.collectAsStateWithLifecycle()
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.import(ctx, it) } }
-    val fileName = "${Backup.FILE_PREFIX}-$today.json"
+    val fileName = "${Backup.FILE_PREFIX}-$today.${if (withPhotos) "zip" else "json"}"
     val hasPermission = Build.VERSION.SDK_INT < 33 ||
         ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
@@ -137,8 +143,8 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onActivities: () -
             Header(R.string.set_backup)
             Row(stringResource(R.string.set_export), if (last > 0) stringResource(R.string.set_last_backup,
                 Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)))
-                else stringResource(R.string.set_never_backup)) { exportLauncher.launch(fileName) }
-            Row(stringResource(R.string.set_import)) { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+                else stringResource(R.string.set_never_backup)) { (if (withPhotos) exportZip else exportJson).launch(fileName) }
+            Row(stringResource(R.string.set_import)) { importLauncher.launch(arrayOf("application/json", "application/zip", "text/plain", "application/octet-stream")) }
             Note(R.string.set_backup_note)
             HorizontalDivider()
 
@@ -201,7 +207,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onActivities: () -
         1 -> AlertDialog(
             onDismissRequest = { deleteStep = 0 },
             text = { Text(stringResource(R.string.delete_all_ask)) },
-            confirmButton = { TextButton(onClick = { deleteStep = 0; exportLauncher.launch(fileName) }) { Text(stringResource(R.string.delete_all_backup)) } },
+            confirmButton = { TextButton(onClick = { deleteStep = 0; (if (withPhotos) exportZip else exportJson).launch(fileName) }) { Text(stringResource(R.string.delete_all_backup)) } },
             dismissButton = { TextButton(onClick = { deleteStep = 2 }) { Text(stringResource(R.string.delete_all_go), color = MaterialTheme.colorScheme.error) } },
         )
         2 -> AlertDialog(

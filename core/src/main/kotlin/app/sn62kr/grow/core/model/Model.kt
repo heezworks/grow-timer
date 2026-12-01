@@ -34,4 +34,28 @@ data class Session(
     val source: Source,
     val createdAt: Long,
     val updatedAt: Long,
+    // 성장 기록(재설계 2026-12-02): 끝낼 때 남기는 것. 전부 선택이다
+    val workId: String? = null,
+    val note: String? = null,
+    val feel: Int? = null,
+    /** 앱 전용 폴더의 사진 파일 이름(폰 안에만, 서버로 가지 않는다). */
+    val photo: String? = null,
 )
+
+/**
+ * 작품: 한 활동 안에서 끝낼 수 있는 것(책 한 권, 곡 하나, 목도리 하나). 세션을 묶어 "이 목도리에 14시간"이 된다.
+ * 실력 등급이 아니라 끝낸 것을 쌓는다(재설계 보고서 "성장 기록").
+ */
+data class Work(
+    val id: String,
+    val activityId: String,
+    val title: String,
+    val createdAt: Long,
+    val doneAt: Long? = null,
+)
+
+/** 끝낼 때 "어땠어요?" — 잘했는지가 아니라 어땠는지. 낮아지는 점수가 아니다. */
+object Feel {
+    const val FUN = 0; const val CALM = 1; const val HARD_GOOD = 2; const val PROUD = 3
+    val ALL = intArrayOf(FUN, CALM, HARD_GOOD, PROUD)
+}

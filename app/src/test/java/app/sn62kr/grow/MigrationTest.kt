@@ -36,4 +36,16 @@ class MigrationTest {
             db.query("SELECT COUNT(*) FROM session").use { c -> c.moveToFirst(); assertEquals(1, c.getInt(0)) }
         }
     }
+
+    /** 3 → 4(성장 기록: 작품 표, 세션의 작품·한 줄·느낌·사진 칸): 기록은 그대로, 새 칸은 비어 있다. */
+    @Test fun v3ToV4AddsGrowthLog() {
+        helper.createDatabase("m4.db", 3).use { db ->
+            db.execSQL("INSERT INTO activity VALUES ('a','기타',0,'instrument',0,0,1,1)")
+            db.execSQL("INSERT INTO session VALUES ('s','a',1,1800,'2026-11-23','timer',1,1)")
+        }
+        helper.runMigrationsAndValidate("m4.db", 4, true).use { db ->
+            db.query("SELECT workId, note, feel, photo FROM session WHERE id = 's'").use { c -> c.moveToFirst(); (0..3).forEach { assertEquals(true, c.isNull(it)) } }
+            db.execSQL("INSERT INTO work VALUES ('w','a','첫 곡',1,NULL)")
+        }
+    }
 }

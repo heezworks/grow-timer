@@ -15,6 +15,7 @@ import androidx.room.Update
 import app.sn62kr.grow.core.model.Activity
 import app.sn62kr.grow.core.model.Session
 import app.sn62kr.grow.core.model.Source
+import app.sn62kr.grow.core.model.Work
 import kotlinx.coroutines.flow.Flow
 
 // design.md 5절. id는 UUID 글자 — 백업 합치기가 INSERT … IGNORE 한 줄로 된다(S4).
@@ -46,11 +47,15 @@ data class SessionEntity(
     val source: String,
     val createdAt: Long,
     val updatedAt: Long,
+    val workId: String? = null,
+    val note: String? = null,
+    val feel: Int? = null,
+    val photo: String? = null,
 ) {
-    fun toModel() = Session(id, activityId, startUtc, durationSec, localDate, Source.of(source), createdAt, updatedAt)
+    fun toModel() = Session(id, activityId, startUtc, durationSec, localDate, Source.of(source), createdAt, updatedAt, workId, note, feel, photo)
 }
 
-fun Session.toEntity() = SessionEntity(id, activityId, startUtc, durationSec, localDate, source.key, createdAt, updatedAt)
+fun Session.toEntity() = SessionEntity(id, activityId, startUtc, durationSec, localDate, source.key, createdAt, updatedAt, workId, note, feel, photo)
 
 @Dao
 interface ActivityDao {
@@ -135,6 +140,55 @@ interface SessionDao {
 
     @Query("DELETE FROM session WHERE activityId = :activityId")
     suspend fun deleteForActivity(activityId: String)
+
+    @Query("SELECT * FROM session WHERE activityId = :activityId ORDER BY startUtc DESC")
+    fun observeForActivity(activityId: String): Flow<List<SessionEntity>>
+
+    @Query("SELECT * FROM session WHERE id = :id")
+    suspend fun byId(id: String): SessionEntity?
+
+    @Query("UPDATE session SET workId = :workId, note = :note, feel = :feel, photo = :photo WHERE id = :id")
+    suspend fun setExtras(id: String, workId: String?, note: String?, feel: Int?, photo: String?)
+
+    @Query("UPDATE session SET workId = NULL WHERE workId = :workId")
+    suspend fun unlinkWork(workId: String)
+
+    @Query("SELECT photo FROM session WHERE photo IS NOT NULL")
+    suspend fun allPhotos(): List<String>
+}
+
+@Entity(tableName = "work", indices = [Index("activityId")])
+data class WorkEntity(
+    @PrimaryKey val id: String,
+    val activityId: String,
+    val title: String,
+    val createdAt: Long,
+    val doneAt: Long? = null,
+) {
+    fun toModel() = Work(id, activityId, title, createdAt, doneAt)
+}
+
+fun Work.toEntity() = WorkEntity(id, activityId, title, createdAt, doneAt)
+
+@Dao
+interface WorkDao {
+    @Query("SELECT * FROM work WHERE activityId = :activityId ORDER BY doneAt IS NOT NULL, COALESCE(doneAt, createdAt) DESC")
+    fun observeFor(activityId: String): Flow<List<WorkEntity>>
+
+    @Query("SELECT * FROM work")
+    suspend fun all(): List<WorkEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(w: WorkEntity): Long
+
+    @Update
+    suspend fun update(w: WorkEntity)
+
+    @Query("DELETE FROM work WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("DELETE FROM work")
+    suspend fun deleteAll()
 }
 
 /**
@@ -172,14 +226,16 @@ interface ReviewDao {
     suspend fun deleteAll()
 }
 
+// 스키마 4(2026-12-02): 성장 기록 — 작품 표, 세션에 작품·한 줄·느낌·사진 칸(모두 비어도 된다).
 // 스키마 3(2026-12-02): 활동에 "처음 해 봐요" 칸(기본 0). 칸을 더하는 것도 자동 이전이 된다.
 // 스키마 2(2026-11-24): 후기 표를 더했다. 표를 더하는 것은 자동 이전이 된다 — 폰에 있는 기록을 지우지 않는다.
 @Database(
-    entities = [ActivityEntity::class, SessionEntity::class, ReviewEntity::class], version = 3, exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    entities = [ActivityEntity::class, SessionEntity::class, ReviewEntity::class, WorkEntity::class], version = 4, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class GrowDb : RoomDatabase() {
     abstract fun activities(): ActivityDao
     abstract fun sessions(): SessionDao
     abstract fun reviews(): ReviewDao
+    abstract fun works(): WorkDao
 }

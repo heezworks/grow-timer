@@ -96,4 +96,16 @@ class RecordsTest {
         r.restoreSession(s)
         assertEquals(listOf(s), r.day(today).first())
     }
+
+    /** 세션을 고쳐도 남긴 것(작품·한 줄·느낌·사진)은 그대로다. */
+    @Test fun editKeepsGrowthLog() = runBlocking {
+        val a = g.records.addActivity("기타", 0, "instrument")
+        val w = g.records.addWork(a.id, "첫 곡")
+        val s = (g.records.addManual(a.id, today, 1800, zone, today) as Records.AddResult.Added).session
+        g.records.setExtras(s.id, w.id, "코드 바꾸기가 쉬워졌다", 1, "x.jpg")
+        val saved = g.records.session(s.id)!!
+        assertTrue(g.records.updateSession(saved.copy(durationSec = 2400)))
+        val after = g.records.session(s.id)!!
+        assertEquals(listOf(w.id, "코드 바꾸기가 쉬워졌다", 1, "x.jpg", 2400), listOf(after.workId, after.note, after.feel, after.photo, after.durationSec))
+    }
 }
