@@ -34,10 +34,10 @@ class TopGalleryTest {
             Chibi.ME,
             Look(skin = 1, hair = Hair.WAVY, hairColor = 1, headwear = Headwear.FLOWER, wearColor = T.pink, shirt = T.pink, accent = T.white, shorts = T.white),
             Look(skin = 3, hair = Hair.AFRO, hairColor = 1, top = Top.PLAIN, shirt = T.lemon, shorts = T.blue),
-            Look(skin = 0, hair = Hair.PART, hairColor = 2, eyewear = Eyewear.GLASSES, accent = T.red, shorts = T.terra),
+            Look(skin = 0, hair = Hair.PART, hairColor = 2, eyewear = Eyewear.GLASSES, accent = T.red, shorts = T.navy, bottom = Bottom.PANTS),
             Look(skin = 2, hair = Hair.PIGTAILS, hairColor = 3, wearColor = T.lemon, top = Top.DOTS, shirt = T.leaf, accent = T.leafHi),
             Look(skin = 1, hair = Hair.PONY, hairColor = 4, wearColor = T.purple, shirt = T.purple, accent = T.white),
-            Look(skin = 3, hair = Hair.BUZZ, hairColor = 1, headwear = Headwear.HEADPHONES, wearColor = T.red, eyewear = Eyewear.SHADES, top = Top.PLAIN, shirt = T.navy, shorts = T.wallLo),
+            Look(skin = 3, hair = Hair.BUZZ, hairColor = 1, headwear = Headwear.HEADPHONES, wearColor = T.red, eyewear = Eyewear.SHADES, top = Top.PLAIN, shirt = T.navy, shorts = T.wallLo, bottom = Bottom.PANTS, shoe = T.white),
             Look(skin = 0, hair = Hair.BRAIDS, hairColor = 7, headwear = Headwear.BEANIE, wearColor = T.lemon, top = Top.DOTS, shirt = T.white, accent = T.pink, shorts = T.pinkLo),
         )), 8, "td-looks.png")
         save(lineup(Hair.entries.take(7).map { Look(hair = it, hairColor = 5, wearColor = T.red) }), 8, "td-opt-hair1.png")
