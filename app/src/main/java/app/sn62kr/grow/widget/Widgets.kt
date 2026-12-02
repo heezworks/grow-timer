@@ -168,13 +168,74 @@ class RecentWidget : GridWidgetBase() {
     }
 }
 
+/**
+ * 2×2 테라스(재설계 2026-12-02): 홈의 픽셀 장면 그대로 + 오늘 시간. 다크 모드면 저녁.
+ * 비트맵은 위젯 크기에 맞춰 최근접으로 미리 키워 넣는다 — 위젯이 늘리면 칸이 흐려진다(재설계 보고서).
+ */
+class TerraceWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val g = (context.applicationContext as GrowApp).graph
+        provideContent {
+            val garden by g.garden.collectAsState(initial = null)
+            val seed by g.settings.gardenSeed.collectAsState(initial = 0L)
+            val look by g.settings.look.collectAsState(initial = app.sn62kr.grow.core.pixel.Chibi.ME)
+            val chrono by g.records.allChrono.collectAsState(initial = emptyList())
+            val acts by g.records.allActivities.collectAsState(initial = emptyList())
+            val daily by g.records.daily().collectAsState(initial = emptyMap())
+            val today by g.today.collectAsState(initial = g.clock.today())
+            val gs = garden ?: return@provideContent
+            val pose = app.sn62kr.grow.core.draw.Pose.of(chrono.lastOrNull()?.activityId?.let { a -> acts.firstOrNull { it.id == a } }?.iconKey)
+            TerraceContent(gs, seed, look, pose, daily[today] ?: 0)
+        }
+    }
+
+    @Composable
+    private fun TerraceContent(gs: app.sn62kr.grow.core.garden.GardenState, seed: Long, look: app.sn62kr.grow.core.pixel.Look,
+                               pose: app.sn62kr.grow.core.draw.Pose, todaySec: Int) {
+        val ctx = LocalContext.current
+        val size = LocalSize.current
+        val density = ctx.resources.displayMetrics.density
+        val dusk = (ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val bmp = terraceBitmap(app.sn62kr.grow.core.pixel.Terrace.build(app.sn62kr.grow.ui.terraceInput(gs, seed, pose, dusk, look, slots = false)),
+            (size.width.value * density).toInt(), (size.height.value * density).toInt())
+        val line = ctx.getString(R.string.home_today_total, Words.duration(ctx, todaySec.toLong()))
+        androidx.glance.layout.Box(GlanceModifier.fillMaxSize().background(BG).cornerRadius(18.dp).clickable(actionStartActivity<MainActivity>())
+            .semantics { contentDescription = ctx.getString(R.string.widget_terrace_desc, line) }, contentAlignment = Alignment.BottomStart) {
+            Image(ImageProvider(bmp), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            // 오늘 1분도 안 했으면 글 없이 장면만(재촉하지 않는다, D23)
+            if (todaySec >= 60) Text(line, maxLines = 1, style = TextStyle(color = ColorProvider(day = Color(0xFF4A3049), night = Color(0xFFFFF4DF)), fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                modifier = GlanceModifier.padding(horizontal = 10.dp, vertical = 6.dp).background(ColorProvider(day = Color(0xD9FFF4DF), night = Color(0xCC2A2130)))
+                    .cornerRadius(10.dp))
+        }
+    }
+}
+
+/**
+ * 테라스를 위젯 칸에 맞게: 하늘 위쪽을 조금 자르고, 위젯 비율로 가운데를 잘라, 최근접으로 꼭 그 크기까지 키운다.
+ * 위젯 쪽에서 다시 늘리지 않으므로 칸 경계가 또렷하다.
+ */
+internal fun terraceBitmap(p: app.sn62kr.grow.core.pixel.Pix, wPx: Int, hPx: Int): Bitmap {
+    val w = wPx.coerceIn(60, 1200); val h = hPx.coerceIn(60, 1200)
+    val top = 16; val avail = p.h - top - 10
+    val aspect = w.toFloat() / h
+    val (cw, ch) = if (p.w.toFloat() / avail > aspect) (avail * aspect).toInt().coerceAtLeast(1) to avail else p.w to (p.w / aspect).toInt().coerceIn(1, avail)
+    val cx = (p.w - cw) / 2; val cy = top + (avail - ch)
+    val src = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
+    for (y in 0 until ch) for (x in 0 until cw) src.setPixel(x, y, p.get(cx + x, cy + y))
+    return Bitmap.createScaledBitmap(src, w, h, false).also { if (it !== src) src.recycle() }
+}
+
 class YearWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = YearWidget() }
+class TerraceWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = TerraceWidget() }
 class RecentWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = RecentWidget() }
 
 object WidgetUpdates {
     suspend fun all(ctx: Context) {
         YearWidget().updateAll(ctx)
         RecentWidget().updateAll(ctx)
+        TerraceWidget().updateAll(ctx)
     }
 
     private fun pi(ctx: Context) = PendingIntent.getBroadcast(ctx, 3, Intent(ctx, MidnightReceiver::class.java),

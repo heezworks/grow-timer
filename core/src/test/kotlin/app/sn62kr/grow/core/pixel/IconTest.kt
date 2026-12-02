@@ -25,6 +25,16 @@ class IconTest {
         val p = AppIcon.full(); val off = (AppIcon.N - 32) / 2
         val img = BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until 512) for (x in 0 until 512) img.setRGB(x, y, p.get(off + x / 16, off + y / 16))
+        // 테라스 위젯 미리 보기(추가 창): 2×2 비율, 최근접 3배
+        run {
+            val t = Terrace.build(TerraceInput(7, app.sn62kr.grow.core.draw.PlantSpot(app.sn62kr.grow.core.garden.Species.LEMON, 11, 0.7f),
+                listOf(app.sn62kr.grow.core.draw.PlantSpot(app.sn62kr.grow.core.garden.Species.LAVENDER, 3, 1f)), things = 8,
+                pose = app.sn62kr.grow.core.draw.Pose.BOOK, slots = false))
+            val x0 = 10; val y0 = 16; val n = 160
+            val im = BufferedImage(n * 3, n * 3, BufferedImage.TYPE_INT_ARGB)
+            for (y in 0 until n * 3) for (x in 0 until n * 3) im.setRGB(x, y, t.get(x0 + x / 3, y0 + y / 3))
+            ImageIO.write(im, "png", File(res, "drawable-nodpi/widget_preview_terrace.png"))
+        }
         val store = File(res, "../../../../docs/store").canonicalFile.apply { mkdirs() }
         ImageIO.write(img, "png", File(store, "icon-512.png"))
     }

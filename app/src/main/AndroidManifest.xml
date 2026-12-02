@@ -52,6 +52,10 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recent" />
         </receiver>
+        <receiver android:name=".widget.TerraceWidgetReceiver" android:exported="true" android:label="@string/widget_terrace_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_terrace" />
+        </receiver>
         <receiver android:name=".widget.MidnightReceiver" android:exported="false" />
         <receiver android:name=".timer.SystemEventsReceiver" android:exported="false">
             <intent-filter>

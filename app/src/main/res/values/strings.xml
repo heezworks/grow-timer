@@ -376,4 +376,6 @@
     <string name="col_growing">Growing now</string>
     <string name="col_milestones">Milestones by activity</string>
     <string name="set_privacy_link">Privacy policy</string>
+    <string name="widget_terrace_label">Terrace</string>
+    <string name="widget_terrace_desc">My terrace. %1$s. Tap to open the app.</string>
 </resources>

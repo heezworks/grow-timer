@@ -356,4 +356,6 @@
     <string name="col_growing">지금 키우는 중</string>
     <string name="col_milestones">활동별 이정표</string>
     <string name="set_privacy_link">개인정보처리방침</string>
+    <string name="widget_terrace_label">테라스</string>
+    <string name="widget_terrace_desc">내 테라스. %1$s. 누르면 앱이 열려요.</string>
 </resources>
