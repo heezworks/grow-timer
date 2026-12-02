@@ -108,7 +108,7 @@ class SettingsViewModel(private val g: Graph) : ViewModel() {
     }
 }
 
-/** 설정(spec 2-8). 테마는 시스템을 따른다(D60). 처리방침 링크는 도메인을 산 뒤(Q21). */
+/** 설정(spec 2-8). 테마는 시스템을 따른다(D60). 처리방침은 heezworks.github.io/limonata/privacy/(D71, 2026-12-02 게시). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onActivities: () -> Unit, onLicenses: () -> Unit, onLook: () -> Unit = {}) {
@@ -174,6 +174,9 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onActivities: () -
                 modifier = Modifier.selectable(signal, role = Role.Switch) { vm.setSignal(!signal) },
             )
             Note(R.string.set_privacy)
+            Row(stringResource(R.string.set_privacy_link)) {
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
+            }
             Row(stringResource(R.string.set_licenses), onClick = onLicenses)
             Row(stringResource(R.string.set_feedback)) {
                 val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).putExtra(Intent.EXTRA_EMAIL, arrayOf(FEEDBACK_EMAIL))
@@ -222,6 +225,8 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onActivities: () -
 
 /** 문제 보내기 받는 곳: 게시 명의의 연락처(D69). 앱은 아무것도 자동으로 보내지 않는다 — 사용자가 메일 앱에서 직접 보낸다(Q26). */
 private const val FEEDBACK_EMAIL = "heez.works@gmail.com"
+/** 처리방침(한국어 + 영어 한 페이지). docs/site/build.py가 docs/privacy-policy*.md에서 만든다. */
+private const val PRIVACY_URL = "https://heezworks.github.io/limonata/privacy/"
 
 @Composable
 private fun weekLabel(v: Int): String = if (v in 1..7) DayOfWeek.of(v).getDisplayName(TextStyle.FULL, Locale.getDefault()) else stringResource(R.string.week_locale)

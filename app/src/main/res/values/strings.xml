@@ -375,4 +375,5 @@
     <string name="col_grown_n">Grown %1$d×</string>
     <string name="col_growing">Growing now</string>
     <string name="col_milestones">Milestones by activity</string>
+    <string name="set_privacy_link">Privacy policy</string>
 </resources>
