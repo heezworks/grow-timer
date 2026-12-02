@@ -97,8 +97,15 @@ object Garden {
      */
     fun stillLife(totalSec: Long): Pair<Int, Long> {
         var n = 0
-        while ((n + 1L) * (n + 2) / 2 * H <= totalSec) n++
+        while (n < STILL_LIFE_KINDS && (n + 1L) * (n + 2) / 2 * H <= totalSec) n++
+        if (n == STILL_LIFE_KINDS) return n to 0L // 다 놓였다
         val next = (n + 1L) * (n + 2) / 2 * H
         return n to (next - totalSec)
     }
+
+    /**
+     * 정물 가짓수: 18(재설계 보고서 — 12가지는 누적 78시간, 하루 30분이면 약 5개월에 끝났다).
+     * 18번째는 누적 171시간 — 하루 30분이면 거의 한 해. 늘리면 도감과 테라스 자리도 같이 늘린다.
+     */
+    const val STILL_LIFE_KINDS = 18
 }

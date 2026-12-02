@@ -345,4 +345,14 @@
     <string name="fr_status_done">오늘 %1$s</string>
     <string name="icon_any">자기 시간</string>
     <string name="home_together">오늘 %1$d명이 %2$s에 시간을 보냈어요</string>
+    <!-- 도감(재설계 2026-12-02): 빈 칸이 보이게 -->
+    <string name="col_title">도감</string>
+    <string name="col_things">테라스 물건 %1$d/%2$d</string>
+    <string name="col_have">%1$d번째 물건</string>
+    <string name="col_next">다음 물건까지 %1$s</string>
+    <string name="col_things_all">테라스 물건을 다 모았어요.</string>
+    <string name="col_plants">화분 식물</string>
+    <string name="col_grown_n">%1$d번 키웠어요</string>
+    <string name="col_growing">지금 키우는 중</string>
+    <string name="col_milestones">활동별 이정표</string>
 </resources>

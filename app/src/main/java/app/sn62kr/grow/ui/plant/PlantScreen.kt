@@ -59,12 +59,12 @@ class PlantViewModel(g: Graph) : ViewModel() {
 /** 식물 화면(plan M3): 지금 화분 + 다음 모습까지 남은 시간 + 다 자란 화분들. 죽지 않고, 쉬면 그대로 기다린다(D23). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlantScreen(vm: PlantViewModel, onBack: () -> Unit, onAlbum: () -> Unit = {}) {
+fun PlantScreen(vm: PlantViewModel, onBack: () -> Unit, onAlbum: () -> Unit = {}, onCollection: () -> Unit = {}) {
     val ctx = LocalContext.current
     val gs by vm.garden.collectAsStateWithLifecycle()
     Scaffold(topBar = {
         TopAppBar(title = {}, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-            actions = { TextButton(onClick = onAlbum) { Text(stringResource(R.string.album_open)) } })
+            actions = { TextButton(onClick = onCollection) { Text(stringResource(R.string.col_title)) }; TextButton(onClick = onAlbum) { Text(stringResource(R.string.album_open)) } })
     }) { pad ->
         val g = gs ?: return@Scaffold
         val p = g.current
@@ -80,7 +80,7 @@ fun PlantScreen(vm: PlantViewModel, onBack: () -> Unit, onAlbum: () -> Unit = {}
                 if (p.toNextStageSec > 0) Text(stringResource(R.string.plant_next, Text.duration(ctx, p.toNextStageSec)),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(stringResource(R.string.still_next, Text.duration(ctx, g.toNextStillLifeSec)), style = MaterialTheme.typography.bodyMedium,
+            if (g.toNextStillLifeSec > 0) Text(stringResource(R.string.still_next, Text.duration(ctx, g.toNextStillLifeSec)), // 다 모으면 안 보인다 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
             if (g.grown.isNotEmpty()) {
                 Text(stringResource(R.string.plant_grown), style = MaterialTheme.typography.titleSmall,

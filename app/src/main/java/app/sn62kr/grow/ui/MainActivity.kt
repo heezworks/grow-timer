@@ -53,6 +53,8 @@ import app.sn62kr.grow.ui.activities.ActivitiesViewModel
 import app.sn62kr.grow.ui.home.HomeRoute
 import app.sn62kr.grow.ui.recap.RecapScreen
 import app.sn62kr.grow.ui.look.LookScreen
+import app.sn62kr.grow.ui.plant.CollectionScreen
+import app.sn62kr.grow.ui.plant.CollectionViewModel
 import app.sn62kr.grow.ui.look.LookViewModel
 import app.sn62kr.grow.ui.activity.ActivityScreen
 import app.sn62kr.grow.ui.activity.ActivityViewModel
@@ -94,6 +96,7 @@ private object Routes {
     const val RECAP = "recap/{span}/{offset}"
     const val ACTIVITY = "activity/{id}"
     const val LOOK = "look"
+    const val COLLECTION = "collection"
     fun activity(id: String) = "activity/$id"
     fun recap(span: Span, offset: Int) = "recap/${span.name}/$offset"
 }
@@ -144,7 +147,7 @@ private fun AppNav(g: Graph) {
         }
         composable(Routes.FRIENDS) { FriendsScreen(viewModel { FriendsViewModel(g) }) }
         composable(Routes.PLANT) {
-            PlantScreen(viewModel { PlantViewModel(g) }, onBack = { nav.popBackStack() }, onAlbum = { nav.navigate(Routes.ALBUM) })
+            PlantScreen(viewModel { PlantViewModel(g) }, onBack = { nav.popBackStack() }, onAlbum = { nav.navigate(Routes.ALBUM) }, onCollection = { nav.navigate(Routes.COLLECTION) })
         }
         composable(Routes.ALBUM) {
             AlbumScreen(viewModel { AlbumViewModel(g) }, onBack = { nav.popBackStack() })
@@ -154,6 +157,7 @@ private fun AppNav(g: Graph) {
                 onActivities = { nav.navigate(Routes.ACTIVITIES) }, onLicenses = { nav.navigate(Routes.LICENSES) }, onLook = { nav.navigate(Routes.LOOK) })
         }
         composable(Routes.LICENSES) { LicensesScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.COLLECTION) { CollectionScreen(viewModel { CollectionViewModel(g) }, onBack = { nav.popBackStack() }) }
         composable(Routes.LOOK) { LookScreen(viewModel { LookViewModel(g) }, onBack = { nav.popBackStack() }) }
         composable(Routes.ACTIVITY) { e ->
             val id = e.arguments?.getString("id") ?: ""

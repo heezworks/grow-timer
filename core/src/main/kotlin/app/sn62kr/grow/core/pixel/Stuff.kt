@@ -164,6 +164,65 @@ OPwPwPwPwO
 ....OO....
 """, M).soften()
 
+    val shell = sprite("""
+..OOO..
+.OhwhO.
+OhwhwhO
+OwhwhwO
+.OOOOO.
+""", M).soften()
+    val sunscreen = sprite("""
+.OOO.
+.OBO.
+OOOOO
+OLLLO
+OLaLO
+OLLLO
+OlllO
+.OOO.
+""", M).soften()
+    val bucket = sprite("""
+....OO...
+....OEO..
+....OEO..
+...OOEOO.
+OOOOEEEOO
+OaaaEEEaO
+OvaaaaavO
+OvvvvvvvO
+.OvvvvvO.
+.OOOOOOO.
+""", M).soften()
+    val succulent = sprite("""
+..O.O..
+.OEOEO.
+OEEeEEO
+.OEEEO.
+OOOOOOO
+OhTTTtO
+.OTTtO.
+..OOO..
+""", M).soften()
+    val record = sprite("""
+OOOOOOOOOOOO
+OggggggggggO
+OgOOOOOOOggO
+OOdddddddOkO
+OgOOOOOOOgkO
+OggggggggggO
+OOOOOOOOOOOO
+""", M).soften()
+    /** 마지막 정물: 볕에서 자는 고양이(누적 171시간). 말하지 않고 움직이지 않는다(D57). */
+    val cat = sprite("""
+...OO...OO..
+..OhhO.OhhO.
+.OhhhhOhhhhO
+OhhthhhhhhhO
+OhhhhhhhhhtO
+.OhhhhhhhhO.
+..OOOOOOOO..
+""", M).soften()
+
     /** 놓일 자리: 아직 없는 물건은 점선 윤곽만 보인다(도감의 빈 칸과 같은 생각). */
     fun ghost(s: Pix): Pix {
         val o = Pix(s.w, s.h)

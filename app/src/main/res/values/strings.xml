@@ -365,4 +365,14 @@
     <string name="fr_status_done">%1$s today</string>
     <string name="icon_any">their own time</string>
     <string name="home_together">%1$d people spent time on %2$s today</string>
+    <!-- Collection (redesign 2026-12-02): show the empty slots -->
+    <string name="col_title">Collection</string>
+    <string name="col_things">Terrace things %1$d/%2$d</string>
+    <string name="col_have">Thing %1$d</string>
+    <string name="col_next">%1$s to the next thing</string>
+    <string name="col_things_all">You\'ve found every terrace thing.</string>
+    <string name="col_plants">Potted plants</string>
+    <string name="col_grown_n">Grown %1$d×</string>
+    <string name="col_growing">Growing now</string>
+    <string name="col_milestones">Milestones by activity</string>
 </resources>

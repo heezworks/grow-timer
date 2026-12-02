@@ -42,7 +42,7 @@ class PixelTest {
     @Test fun gallery() {
         // 장면: 낮·저녁·첫날(빈 테라스, 싹)
         val grown = listOf(PlantSpot(Species.LAVENDER, 3, 1f), PlantSpot(Species.GERANIUM, 4, 1f), PlantSpot(Species.LEMON, 5, 1f))
-        save(Terrace.build(TerraceInput(7, PlantSpot(Species.OLIVE, 11, 0.62f), grown, things = 12, pose = Pose.BOOK)), 6, "terrace-day.png")
+        save(Terrace.build(TerraceInput(7, PlantSpot(Species.OLIVE, 11, 0.62f), grown, things = 18, pose = Pose.BOOK)), 6, "terrace-day.png")
         save(Terrace.build(TerraceInput(7, PlantSpot(Species.OLIVE, 11, 0.62f), grown, things = 12, pose = Pose.GUITAR, dusk = true)), 6, "terrace-dusk.png")
         save(Terrace.build(TerraceInput(7, PlantSpot(Species.OLIVE, 11, 0f), things = 0, pose = Pose.REST)), 6, "terrace-first-day.png")
         save(Terrace.build(TerraceInput(7, PlantSpot(Species.LEMON, 21, 0.3f), grown.take(1), things = 3, pose = Pose.KNIT,

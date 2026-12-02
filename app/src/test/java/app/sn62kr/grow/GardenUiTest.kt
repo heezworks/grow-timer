@@ -14,6 +14,8 @@ import app.sn62kr.grow.ui.album.AlbumScreen
 import app.sn62kr.grow.ui.album.AlbumViewModel
 import app.sn62kr.grow.ui.album.polaroids
 import app.sn62kr.grow.ui.plant.PlantScreen
+import app.sn62kr.grow.ui.plant.CollectionScreen
+import app.sn62kr.grow.ui.plant.CollectionViewModel
 import app.sn62kr.grow.ui.plant.PlantViewModel
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -82,5 +84,13 @@ class GardenUiTest {
         compose.setContent { AppFrame { PlantScreen(vm, onBack = {}) } }
         waitFor { compose.onAllNodesWithText("이 화분과", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onRoot().captureRoboImage("screenshots/21-plant.png")
+    }
+
+    @Test fun collectionScreen() {
+        seed()
+        compose.setContent { AppFrame { CollectionScreen(CollectionViewModel(g), onBack = {}) } }
+        waitFor { compose.onAllNodesWithText("테라스 물건", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        waitFor { compose.onAllNodesWithText("화분 식물").fetchSemanticsNodes().isNotEmpty() }
+        compose.onRoot().captureRoboImage("screenshots/45-collection.png")
     }
 }

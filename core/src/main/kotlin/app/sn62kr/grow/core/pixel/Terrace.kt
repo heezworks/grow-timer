@@ -38,9 +38,15 @@ object Terrace {
             Triple(Stuff.hat, 74 to 143, true), Triple(Stuff.guitar, 166 to FLOOR - 12, false), Triple(Stuff.basket, 34 to 133, true),
             Triple(Stuff.lantern, 140 to 140, true), Triple(Stuff.camera, 56 to 143, true), Triple(Stuff.sandals, 74 to 124, true),
             Triple(Stuff.radio, 122 to 150, true), Triple(Stuff.can, 160 to 142, true), Triple(Stuff.fan, 108 to 146, true),
+            Triple(Stuff.shell, 38 to 110, true), Triple(Stuff.sunscreen, 46 to 116, true), Triple(Stuff.bucket, 114 to 110, true),
+            Triple(Stuff.succulent, 166 to 120, true), Triple(Stuff.record, 60 to 131, true), Triple(Stuff.cat, 140 to 152, true),
         )
     }
-    const val THINGS = 12
+    /** 정물 가짓수(Garden.STILL_LIFE_KINDS와 같다). */
+    const val THINGS = 18
+
+    /** i번째 정물의 그림(도감). */
+    fun thing(i: Int): Pix = SPOTS[i].first
 
     fun build(inp: TerraceInput): Pix = raw(inp).let { if (inp.dusk) it.dusk() else it }
 
