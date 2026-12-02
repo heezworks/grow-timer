@@ -315,4 +315,20 @@
     <string name="act_screen_notes">남긴 것</string>
     <string name="act_screen_reviews">후기</string>
     <string name="act_screen_open">자세히</string>
+    <!-- 내 캐릭터(D73). 전부 처음부터 무료 -->
+    <string name="look_title">내 캐릭터</string>
+    <string name="look_random">아무거나</string>
+    <string name="look_preview">내 캐릭터 미리 보기</string>
+    <string name="look_hair">머리 모양</string>
+    <string name="look_hair_color">머리색</string>
+    <string name="look_skin">피부색</string>
+    <string name="look_headwear">머리 장식</string>
+    <string name="look_headwear_color">장식 색</string>
+    <string name="look_eyewear">안경</string>
+    <string name="look_top">윗옷 무늬</string>
+    <string name="look_shirt">윗옷 색</string>
+    <string name="look_accent">무늬 색</string>
+    <string name="look_bottom">바지</string>
+    <string name="look_shorts">바지 색</string>
+    <string name="look_shoe">신발 색</string>
 </resources>

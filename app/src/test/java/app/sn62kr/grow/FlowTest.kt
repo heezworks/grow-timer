@@ -26,6 +26,9 @@ import app.sn62kr.grow.data.Records
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import app.sn62kr.grow.ui.activity.ActivityScreen
+import app.sn62kr.grow.ui.look.LookScreen
+import app.sn62kr.grow.ui.look.LookViewModel
+import androidx.compose.ui.test.onNodeWithContentDescription
 import app.sn62kr.grow.ui.activity.ActivityViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -100,7 +103,7 @@ class FlowTest {
         waitText("1분이 안 됐어요. 그래도 남길까요?")
         compose.onRoot().captureRoboImage("screenshots/03-short-ask.png")
         compose.onNodeWithText("남기기").performClick()
-        waitText(nb("1분 미만"))
+        waitText("오늘 " + nb("1분 미만")) // 장면이 커져 오늘 목록은 화면 아래 — 위쪽 합계로 본다
 
         // 뜨개질 32분: 받침이 있으니 "뜨개질과"
         compose.onNodeWithText("뜨개질").performClick()
@@ -239,5 +242,13 @@ class FlowTest {
         waitText("여름 가방")
         compose.onAllNodesWithText("한 단 더")[0].assertIsDisplayed()
         compose.onRoot().captureRoboImage("screenshots/43-activity.png")
+    }
+
+    @Test fun lookScreenSavesChoice() {
+        compose.setContent { AppFrame { LookScreen(LookViewModel(g), onBack = {}) } }
+        waitText("머리 모양")
+        compose.onRoot().captureRoboImage("screenshots/44-look.png")
+        compose.onNodeWithContentDescription("머리색 4").performClick()
+        waitFor { runBlocking { g.settings.look.first().hairColor } == 3 }
     }
 }

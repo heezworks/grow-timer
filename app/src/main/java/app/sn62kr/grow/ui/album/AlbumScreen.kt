@@ -52,9 +52,9 @@ import app.sn62kr.grow.core.draw.SceneArt
 import app.sn62kr.grow.core.garden.Garden
 import app.sn62kr.grow.core.model.Activity
 import app.sn62kr.grow.core.model.Session
-import app.sn62kr.grow.ui.SceneCanvas
+import app.sn62kr.grow.ui.PixelImage
 import app.sn62kr.grow.ui.Text
-import app.sn62kr.grow.ui.sceneInput
+import app.sn62kr.grow.ui.terraceInput
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -81,10 +81,11 @@ fun polaroids(chrono: List<Session>, activities: List<Activity>): List<Polaroid>
 
 class AlbumViewModel(private val g: Graph) : ViewModel() {
     val seed: StateFlow<Long> = g.settings.gardenSeed.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+    val look: StateFlow<app.sn62kr.grow.core.pixel.Look> = g.settings.look.stateIn(viewModelScope, SharingStarted.Eagerly, app.sn62kr.grow.core.pixel.Chibi.ME)
     private val daily = g.records.daily().stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /** 공유 카드: 그 사진의 해 격자를 같이 넣는다. */
-    fun card(ctx: android.content.Context, p: Polaroid) = ShareCard.render(ctx, p, seed.value,
+    fun card(ctx: android.content.Context, p: Polaroid) = ShareCard.render(ctx, p, seed.value, look.value,
         YearGrid.build(java.time.LocalDate.parse(p.session.localDate).year, g.weekStart(), daily.value, g.clock.today()))
     val items: StateFlow<List<Polaroid>?> = combine(g.records.allChrono, g.records.allActivities, ::polaroids)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -96,6 +97,7 @@ class AlbumViewModel(private val g: Graph) : ViewModel() {
 fun AlbumScreen(vm: AlbumViewModel, onBack: () -> Unit) {
     val items by vm.items.collectAsStateWithLifecycle()
     val seed by vm.seed.collectAsStateWithLifecycle()
+    val look by vm.look.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf<Polaroid?>(null) }
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(R.string.album_title)) },
@@ -107,14 +109,14 @@ fun AlbumScreen(vm: AlbumViewModel, onBack: () -> Unit) {
             return@Scaffold
         }
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp)) {
-            items(list, key = { it.session.id }) { p -> PolaroidCard(p, seed, Modifier.padding(8.dp).clickable { open = p }) }
+            items(list, key = { it.session.id }) { p -> PolaroidCard(p, seed, Modifier.padding(8.dp).clickable { open = p }, look) }
         }
     }
     val ctx = LocalContext.current
     open?.let { p ->
         Dialog(onDismissRequest = { open = null }) {
             Column {
-                PolaroidCard(p, seed, Modifier.fillMaxWidth().clickable { open = null })
+                PolaroidCard(p, seed, Modifier.fillMaxWidth().clickable { open = null }, look)
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
                     if (ShareCard.canSave()) FilledTonalButton(onClick = {
                         if (ShareCard.save(ctx, vm.card(ctx, p))) Toast.makeText(ctx, R.string.saved_image, Toast.LENGTH_SHORT).show()
@@ -128,16 +130,16 @@ fun AlbumScreen(vm: AlbumViewModel, onBack: () -> Unit) {
 
 /** 흰 테두리 + 아래 넓은 여백에 날짜·활동·길이. 자세·화분·정물은 그 세션이 끝난 때의 모습. */
 @Composable
-fun PolaroidCard(p: Polaroid, gardenSeed: Long, modifier: Modifier = Modifier) {
+fun PolaroidCard(p: Polaroid, gardenSeed: Long, modifier: Modifier = Modifier, look: app.sn62kr.grow.core.pixel.Look = app.sn62kr.grow.core.pixel.Chibi.ME) {
     val ctx = LocalContext.current
     val dusk = isSystemInDarkTheme()
-    val drawing = remember(p, gardenSeed, dusk) {
-        SceneArt.build(sceneInput(Garden.of(p.totalAtEndSec, gardenSeed), gardenSeed, Pose.of(p.activity?.iconKey), dusk, square = true))
+    val pix = remember(p, gardenSeed, dusk, look) {
+        app.sn62kr.grow.core.pixel.Terrace.build(terraceInput(Garden.of(p.totalAtEndSec, gardenSeed), gardenSeed, Pose.of(p.activity?.iconKey), dusk, look, slots = false))
     }
     val date = java.time.LocalDate.parse(p.session.localDate).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     val caption = stringResource(R.string.polaroid_caption, p.activity?.name ?: "—", Text.duration(ctx, p.session.durationSec.toLong()))
     Column(modifier.shadow(3.dp, RoundedCornerShape(2.dp)).background(Color(0xFFFFFDF8)).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
-        SceneCanvas(drawing, "$date, $caption", Modifier.fillMaxWidth().clip(RoundedCornerShape(1.dp)))
+        PixelImage(pix, "$date, $caption", Modifier.fillMaxWidth().clip(RoundedCornerShape(1.dp)))
         Text(caption, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF3A342C), modifier = Modifier.padding(top = 8.dp))
         Text(date, style = MaterialTheme.typography.labelSmall, color = Color(0xFF7A7166))
     }

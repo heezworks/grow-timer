@@ -111,7 +111,7 @@ class SettingsViewModel(private val g: Graph) : ViewModel() {
 /** 설정(spec 2-8). 테마는 시스템을 따른다(D60). 처리방침 링크는 도메인을 산 뒤(Q21). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onActivities: () -> Unit, onLicenses: () -> Unit) {
+fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onActivities: () -> Unit, onLicenses: () -> Unit, onLook: () -> Unit = {}) {
     val ctx = LocalContext.current
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(vm) { vm.messages.collect { snack.showSnackbar(it) } }
@@ -137,6 +137,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onActivities: () -
         snackbarHost = { SnackbarHost(snack) },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
+            Row(stringResource(R.string.look_title), onClick = onLook)
             Row(stringResource(R.string.set_activities), onClick = onActivities)
             HorizontalDivider()
 

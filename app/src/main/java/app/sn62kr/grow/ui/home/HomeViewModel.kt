@@ -84,6 +84,7 @@ class HomeViewModel(private val g: Graph) : ViewModel() {
     }.catch { dbError.value = true; emit(false) }.stateIn(viewModelScope, stay, false)
 
     val garden: StateFlow<GardenState?> = g.garden.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val look: StateFlow<app.sn62kr.grow.core.pixel.Look> = g.settings.look.stateIn(viewModelScope, SharingStarted.Eagerly, app.sn62kr.grow.core.pixel.Chibi.ME)
     val gardenSeed: StateFlow<Long> = g.settings.gardenSeed.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
     private val totalSec: StateFlow<Long> = g.records.totalSec.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
 

@@ -21,7 +21,8 @@ import app.sn62kr.grow.core.stats.YearGrid
 import app.sn62kr.grow.render.AndroidRenderer
 import app.sn62kr.grow.ui.Text
 import app.sn62kr.grow.ui.album.Polaroid
-import app.sn62kr.grow.ui.sceneInput
+import app.sn62kr.grow.ui.terraceInput
+import app.sn62kr.grow.ui.toBitmap
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -34,7 +35,7 @@ import java.time.format.FormatStyle
 object ShareCard {
     const val W = 1080; const val H = 1350
 
-    fun render(ctx: Context, p: Polaroid, gardenSeed: Long, year: YearGrid): Bitmap {
+    fun render(ctx: Context, p: Polaroid, gardenSeed: Long, look: app.sn62kr.grow.core.pixel.Look, year: YearGrid): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(0xFFF3EEE4.toInt())
@@ -44,8 +45,9 @@ object ShareCard {
         c.save(); c.rotate(-1.6f, W / 2f, 560f)
         c.drawRoundRect(RectF(118f, 98f, 970f, 1056f), 6f, 6f, shadow)
         c.drawRoundRect(RectF(110f, 88f, 962f, 1046f), 6f, 6f, white)
-        val scene = SceneArt.build(sceneInput(Garden.of(p.totalAtEndSec, gardenSeed), gardenSeed, Pose.of(p.activity?.iconKey), dusk = false, square = true))
-        c.save(); c.translate(146f, 124f); AndroidRenderer.draw(c, scene, 780f); c.restore()
+        // 픽셀 테라스를 칸 경계 그대로 키운다(180 → 780은 정수배가 아니지만 최근접이라 흐려지지 않는다)
+        val scene = app.sn62kr.grow.core.pixel.Terrace.build(terraceInput(Garden.of(p.totalAtEndSec, gardenSeed), gardenSeed, Pose.of(p.activity?.iconKey), dusk = false, look = look, slots = false)).toBitmap()
+        c.drawBitmap(scene, null, RectF(146f, 124f, 926f, 904f), Paint().apply { isFilterBitmap = false; isAntiAlias = false })
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3A342C.toInt(); textSize = 46f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL) }
         val dim = Paint(ink).apply { color = 0xFF7A7166.toInt(); textSize = 32f }
         val caption = ctx.getString(R.string.polaroid_caption, p.activity?.name ?: "", Text.duration(ctx, p.session.durationSec.toLong()).replace("\u2060", ""))

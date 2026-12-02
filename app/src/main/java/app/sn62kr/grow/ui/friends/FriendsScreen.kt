@@ -218,7 +218,7 @@ private fun FriendCard(vm: FriendsViewModel, f: FriendView) {
     var reportMenu by remember { mutableStateOf(false) }
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column {
-            SceneView(Garden.of(f.totalSec, f.gardenSeed), f.gardenSeed, f.pose, stringResource(R.string.fr_desc, f.code), Modifier.fillMaxWidth(), cropTop = 34f)
+            SceneView(Garden.of(f.totalSec, f.gardenSeed), f.gardenSeed, f.pose, stringResource(R.string.fr_desc, f.code), Modifier.fillMaxWidth(), cropTop = 16, cropBottom = 10, slots = false)
             Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(f.code.chunked(4).joinToString(" "), style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),

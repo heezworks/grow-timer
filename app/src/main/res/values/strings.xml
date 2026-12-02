@@ -335,4 +335,20 @@
     <string name="act_screen_notes">Notes</string>
     <string name="act_screen_reviews">Reviews</string>
     <string name="act_screen_open">Details</string>
+    <!-- My character (D73). Everything is free from the start -->
+    <string name="look_title">My character</string>
+    <string name="look_random">Surprise me</string>
+    <string name="look_preview">Character preview</string>
+    <string name="look_hair">Hair</string>
+    <string name="look_hair_color">Hair color</string>
+    <string name="look_skin">Skin tone</string>
+    <string name="look_headwear">Headwear</string>
+    <string name="look_headwear_color">Headwear color</string>
+    <string name="look_eyewear">Glasses</string>
+    <string name="look_top">Top pattern</string>
+    <string name="look_shirt">Top color</string>
+    <string name="look_accent">Pattern color</string>
+    <string name="look_bottom">Bottoms</string>
+    <string name="look_shorts">Bottoms color</string>
+    <string name="look_shoe">Shoe color</string>
 </resources>

@@ -18,6 +18,8 @@ data class BackupSettings(
     val weekStart: Int = 0, val notify: Boolean = true, val gardenSeed: Long = 0L,
     /** 친구 기능의 기기 키·코드(켰을 때만). 폰을 바꿔도 친구가 이어진다. 옛 폰의 친구 기능은 같은 키라 함께 움직인다. */
     val friendKey: String? = null, val friendCode: String? = null,
+    /** 내 캐릭터(D73, Look.encode()). 없으면 처음 캐릭터. */
+    val look: String? = null,
 )
 
 @Serializable

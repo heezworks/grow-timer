@@ -52,6 +52,8 @@ import app.sn62kr.grow.ui.activities.ActivitiesScreen
 import app.sn62kr.grow.ui.activities.ActivitiesViewModel
 import app.sn62kr.grow.ui.home.HomeRoute
 import app.sn62kr.grow.ui.recap.RecapScreen
+import app.sn62kr.grow.ui.look.LookScreen
+import app.sn62kr.grow.ui.look.LookViewModel
 import app.sn62kr.grow.ui.activity.ActivityScreen
 import app.sn62kr.grow.ui.activity.ActivityViewModel
 import app.sn62kr.grow.ui.recap.RecapViewModel
@@ -91,6 +93,7 @@ private object Routes {
     const val LICENSES = "licenses"
     const val RECAP = "recap/{span}/{offset}"
     const val ACTIVITY = "activity/{id}"
+    const val LOOK = "look"
     fun activity(id: String) = "activity/$id"
     fun recap(span: Span, offset: Int) = "recap/${span.name}/$offset"
 }
@@ -148,9 +151,10 @@ private fun AppNav(g: Graph) {
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(viewModel { SettingsViewModel(g) }, onBack = { nav.popBackStack() },
-                onActivities = { nav.navigate(Routes.ACTIVITIES) }, onLicenses = { nav.navigate(Routes.LICENSES) })
+                onActivities = { nav.navigate(Routes.ACTIVITIES) }, onLicenses = { nav.navigate(Routes.LICENSES) }, onLook = { nav.navigate(Routes.LOOK) })
         }
         composable(Routes.LICENSES) { LicensesScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.LOOK) { LookScreen(viewModel { LookViewModel(g) }, onBack = { nav.popBackStack() }) }
         composable(Routes.ACTIVITY) { e ->
             val id = e.arguments?.getString("id") ?: ""
             ActivityScreen(viewModel(key = "activity-$id") { ActivityViewModel(g, id) }, onBack = { nav.popBackStack() })

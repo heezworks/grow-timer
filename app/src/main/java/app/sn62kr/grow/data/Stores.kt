@@ -69,7 +69,7 @@ class SettingsStore(private val ds: DataStore<Preferences>) {
 
     /** 백업 파일에 넣을 설정. */
     suspend fun export(): BackupSettings = ds.data.first().let { p ->
-        BackupSettings(p[weekStartKey] ?: 0, p[notifyKey] ?: true, p[gardenSeedKey] ?: 0L, p[friendKeyKey], p[friendCodeKey])
+        BackupSettings(p[weekStartKey] ?: 0, p[notifyKey] ?: true, p[gardenSeedKey] ?: 0L, p[friendKeyKey], p[friendCodeKey], p[lookKey])
     }
 
     /** 백업에서 되살린다. 정원 씨앗은 이 폰에 기록이 없을 때만 바꾼다 — 있으면 지금 화분 모양이 갑자기 바뀐다. */
@@ -78,6 +78,8 @@ class SettingsStore(private val ds: DataStore<Preferences>) {
         if (takeGardenSeed && s.gardenSeed != 0L) p[gardenSeedKey] = s.gardenSeed
         // 친구 키도 옮긴다(design.md 2절: 폰을 바꿔도 친구가 이어진다). 이 폰에 이미 키가 있으면 그대로 둔다.
         if (p[friendKeyKey] == null && s.friendKey != null && s.friendCode != null) { p[friendKeyKey] = s.friendKey; p[friendCodeKey] = s.friendCode }
+        // 캐릭터: 이 폰에서 아직 꾸미지 않았을 때만 가져온다(꾸민 것을 덮지 않는다). 읽지 못하는 글자는 버린다
+        if (p[lookKey] == null && s.look != null) p[lookKey] = app.sn62kr.grow.core.pixel.Look.decode(s.look).encode()
     }
 
     // 친구 기능(D59): 켜기 전에는 아무것도 보내지 않는다. 키는 이 기기가 만든 무작위 값, 서버는 해시만 둔다.
@@ -118,6 +120,11 @@ class SettingsStore(private val ds: DataStore<Preferences>) {
     val recapOpenedWeek: Flow<String?> = ds.data.map { it[recapOpenedWeekKey] }
     suspend fun setFriendCount(n: Int) = ds.edit { it[friendCountKey] = n }
     suspend fun setRecapOpenedWeek(w: String) = ds.edit { it[recapOpenedWeekKey] = w }
+
+    // 내 캐릭터(D73): Look.encode() 글자. 백업에도 넣는다
+    private val lookKey = stringPreferencesKey("look")
+    val look: Flow<app.sn62kr.grow.core.pixel.Look> = ds.data.map { app.sn62kr.grow.core.pixel.Look.decode(it[lookKey]) }
+    suspend fun setLook(l: app.sn62kr.grow.core.pixel.Look) = ds.edit { it[lookKey] = l.encode() }
 
     private val widgetTipKey = booleanPreferencesKey("widgetTipClosed")
     val widgetTipClosed: Flow<Boolean> = ds.data.map { it[widgetTipKey] ?: false }

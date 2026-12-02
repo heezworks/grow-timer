@@ -142,6 +142,7 @@ private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -
     val welcomeBack by vm.welcomeBack.collectAsStateWithLifecycle()
     val dbError by vm.dbError.collectAsStateWithLifecycle()
     val seed by vm.gardenSeed.collectAsStateWithLifecycle()
+    val look by vm.look.collectAsStateWithLifecycle()
     val daySessions by vm.daySessions.collectAsStateWithLifecycle()
     val nextMilestone by vm.nextMilestone.collectAsStateWithLifecycle()
     val recapPrompt by vm.recapPrompt.collectAsStateWithLifecycle()
@@ -160,7 +161,7 @@ private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -
                 garden?.let { gs ->
                     val plantName = stringResource(gs.current.species.label())
                     SceneView(gs, seed, vm.poseFor(chosen), stringResource(R.string.scene_desc, plantName, gs.stillLife),
-                        Modifier.fillMaxWidth().clickable(onClick = onPlant), cropTop = 34f) // 하늘을 잘라 낮게(파라솔 꼭대기까지는 남긴다)
+                        Modifier.fillMaxWidth().clickable(onClick = onPlant), look = look, cropTop = 16, cropBottom = 10) // 하늘 위와 앞 화단 아래를 조금 잘라 낮게
                 }
                 IconButton(onClick = onActivities, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
                     Icon(Icons.Default.Settings, stringResource(R.string.settings_title), tint = Color(0xFF1C2C44))
