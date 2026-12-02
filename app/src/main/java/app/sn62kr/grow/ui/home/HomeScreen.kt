@@ -116,10 +116,10 @@ private fun MilestoneDialog(hit: MilestoneHit, onClose: () -> Unit) {
     val ctx = LocalContext.current
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.milestone_title, hit.activityName, hit.hours)) },
+        title = { Text(stringResource(R.string.milestone_title, hit.activityName, androidx.compose.ui.res.pluralStringResource(R.plurals.milestone_hours, hit.hours, hit.hours))) },
         text = {
-            Text(stringResource(R.string.milestone_body, Text.with(ctx, hit.activityName), hit.hours) +
-                (hit.next?.let { " " + stringResource(R.string.milestone_next, it) } ?: ""))
+            Text(stringResource(R.string.milestone_body, Text.with(ctx, hit.activityName), androidx.compose.ui.res.pluralStringResource(R.plurals.milestone_hours, hit.hours, hit.hours)) +
+                (hit.next?.let { " " + stringResource(R.string.milestone_next, androidx.compose.ui.res.pluralStringResource(R.plurals.milestone_hours, it, it)) } ?: ""))
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.milestone_ok)) } },
     )
@@ -163,7 +163,7 @@ private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -
                 garden?.let { gs ->
                     val plantName = stringResource(gs.current.species.label())
                     SceneView(gs, seed, vm.poseFor(chosen), stringResource(R.string.scene_desc, plantName, gs.stillLife),
-                        Modifier.fillMaxWidth().clickable(onClick = onPlant), look = look, cropTop = 16, cropBottom = 10) // 하늘 위와 앞 화단 아래를 조금 잘라 낮게
+                        Modifier.fillMaxWidth().clickable(onClick = onPlant), look = look, cropTop = 16, cropBottom = 10, animate = true) // 하늘 위와 앞 화단 아래를 조금 잘라 낮게. 숨쉬기·물결
                 }
                 IconButton(onClick = onActivities, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
                     Icon(Icons.Default.Settings, stringResource(R.string.settings_title), tint = Color(0xFF1C2C44))
@@ -213,7 +213,7 @@ private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -
                     }
                 }
                 nextMilestone?.let { (a, n) ->
-                    Text(stringResource(R.string.milestone_next_line, a.name, n.hours, Text.duration(ctx, n.leftSec)),
+                    Text(stringResource(R.string.milestone_next_line, a.name, androidx.compose.ui.res.pluralStringResource(R.plurals.milestone_hours, n.hours, n.hours), Text.duration(ctx, n.leftSec)),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
                 }

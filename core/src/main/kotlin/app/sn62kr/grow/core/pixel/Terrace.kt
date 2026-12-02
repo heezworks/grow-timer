@@ -9,6 +9,7 @@ import kotlin.math.roundToInt
  * 테라스 장면의 입력(D73). 그림은 저장하지 않고 이 값으로 매번 다시 그린다(D43).
  * [current] = 지금 키우는 식물(큰 화분), [grown] = 다 자란 식물(최근 것부터, 난간 위에 셋까지).
  * [things] = 놓인 정물 수(Garden.stillLife). [slots]면 다음에 놓일 자리가 점선으로 보인다(D73 ④).
+ * [frame] = 0·1: 두 장으로 숨쉬기와 물결(재설계 보고서 — 2프레임이면 된다). 1이면 물결이 한 칸 흐르고 머리가 한 칸 내려온다.
  */
 data class TerraceInput(
     val seed: Long,
@@ -19,6 +20,7 @@ data class TerraceInput(
     val pose: Pose = Pose.REST,
     val dusk: Boolean = false,
     val slots: Boolean = true,
+    val frame: Int = 0,
 )
 
 /**
@@ -73,7 +75,7 @@ object Terrace {
         p.rect(0, WALL - 16, W, 16, Px.seaLo); p.rect(0, WALL - 6, W, 6, Px.seaDeep)
         for (x in 0 until W) { if ((x / 3) % 2 == 0) p.set(x, WALL - 17, Px.seaLo); if ((x / 2) % 3 == 0) p.set(x, WALL - 7, Px.seaDeep) }
         repeat(22) {
-            val x = r.i(W); val y = HORIZON + 4 + r.i(WALL - HORIZON - 7); val len = 2 + r.i(4)
+            val x = r.i(W) + inp.frame; val y = HORIZON + 4 + r.i(WALL - HORIZON - 7); val len = 2 + r.i(4)
             val col = if (y > WALL - 16) Px.sea else Px.seaHi
             p.hline(x, x + len, y, col); p.set(x - 1, y + 1, col); p.set(x + len + 1, y + 1, col)
         }
@@ -124,7 +126,7 @@ object Terrace {
         slot(p, inp, 4) // 기타는 난간에 기대어 있다(파라솔보다 뒤)
 
         parasolPole(p, 62)
-        lounger(p, inp.look, inp.pose)
+        lounger(p, inp.look, inp.pose, inp.frame)
         parasol(p, 62, 55)
 
         // 탁자: 둥근 윗면이 보인다
@@ -185,7 +187,7 @@ object Terrace {
     }
 
     /** 선베드: 나무 틀 안에 줄무늬 매트. 등받이는 세워져 앞면이 보인다. 그 위에 "나". */
-    private fun lounger(p: Pix, look: Look, pose: Pose) {
+    private fun lounger(p: Pix, look: Look, pose: Pose, frame: Int) {
         val l = layer(); val x0 = 53; val x1 = 70
         l.rect(x0, 124, 2, 4, Px.woodLo); l.rect(x1 - 1, 124, 2, 4, Px.woodLo)        // 다리
         l.rect(x0, 88, x1 - x0 + 1, 36, Px.wood)                                      // 나무 틀
@@ -196,7 +198,24 @@ object Terrace {
         l.hline(x0 + 1, x1 - 1, 102, Px.whiteLo); l.vline(x0 + 1, 90, 120, Px.whiteLo) // 꺾이는 곳, 왼쪽 그늘
         l.rect(x0, 121, x1 - x0 + 1, 3, Px.wood); l.hline(x0, x1, 123, Px.woodLo)      // 앞 테두리
         p.blit(l.outlined(), 0, 0)
-        p.blit(Chibi.draw(look, pose), 62 - Chibi.W / 2, 82 - Chibi.PAD)
+        p.blit(breathe(Chibi.draw(look, pose), frame), 62 - Chibi.W / 2, 82 - Chibi.PAD)
+    }
+
+    /**
+     * 숨쉬기: 둘째 장에서 머리(위쪽 40%)가 한 칸 내려온다. 잘린 줄은 겹쳐서 틈이 생기지 않는다.
+     * 몸 전체가 뛰지 않고 어깨 위만 움직여야 쉬는 사람처럼 보인다.
+     */
+    private fun breathe(c: Pix, frame: Int): Pix {
+        if (frame == 0) return c
+        val rows = (0 until c.h).filter { y -> (0 until c.w).any { c.get(it, y) != 0 } }
+        if (rows.isEmpty()) return c
+        val cut = rows.first() + (rows.last() - rows.first()) * 2 / 5
+        val o = Pix(c.w, c.h)
+        for (y in 0 until c.h) for (x in 0 until c.w) {
+            val src = if (y in 1..cut) y - 1 else y
+            o.set(x, y, c.get(x, src))
+        }
+        return o
     }
 
     /** 러그: 테라코타 바탕에 레몬색 줄, 양 끝에 술. 위에서 비스듬히 보니 납작하다. */

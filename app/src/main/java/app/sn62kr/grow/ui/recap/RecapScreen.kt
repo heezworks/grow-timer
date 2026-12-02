@@ -136,7 +136,7 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit) {
                         val a = act(id)
                         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             ColorDot(a?.colorIndex ?: 0)
-                            Text(stringResource(R.string.recap_milestone_line, a?.name ?: "", h), style = MaterialTheme.typography.bodyLarge,
+                            Text(stringResource(R.string.recap_milestone_line, a?.name ?: "", androidx.compose.ui.res.pluralStringResource(R.plurals.milestone_hours, h, h)), style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.padding(start = 10.dp))
                         }
                     }

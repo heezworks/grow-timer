@@ -39,6 +39,13 @@ class PixelTest {
         assertEquals(Chibi.ME, Look.decode("<script>"))
     }
 
+    @Test fun twoFramesDifferOnlyALittle() {
+        val a = Terrace.build(TerraceInput(7, olive, things = 5, pose = Pose.KNIT, frame = 0))
+        val b = Terrace.build(TerraceInput(7, olive, things = 5, pose = Pose.KNIT, frame = 1))
+        val diff = a.d.indices.count { a.d[it] != b.d[it] }
+        assertTrue(diff in 1 until a.d.size / 20, "바뀐 칸 $diff") // 물결과 머리만
+    }
+
     @Test fun gallery() {
         // 장면: 낮·저녁·첫날(빈 테라스, 싹)
         val grown = listOf(PlantSpot(Species.LAVENDER, 3, 1f), PlantSpot(Species.GERANIUM, 4, 1f), PlantSpot(Species.LEMON, 5, 1f))
@@ -47,6 +54,14 @@ class PixelTest {
         save(Terrace.build(TerraceInput(7, PlantSpot(Species.OLIVE, 11, 0f), things = 0, pose = Pose.REST)), 6, "terrace-first-day.png")
         save(Terrace.build(TerraceInput(7, PlantSpot(Species.LEMON, 21, 0.3f), grown.take(1), things = 3, pose = Pose.KNIT,
             look = Look(skin = 2, hair = Hair.WAVY, hairColor = 1, headwear = Headwear.FLOWER, wearColor = 3, shirt = 3, accent = 0, shorts = 0))), 6, "terrace-friend.png")
+
+        // 두 장(숨쉬기·물결): 같은 장면의 0·1을 나란히, 캐릭터와 바다 쪽만
+        run {
+            val f = (0..1).map { Terrace.build(TerraceInput(7, olive, things = 3, pose = Pose.BOOK, frame = it)) }
+            val o = Pix(2 * 90 + 4, 100)
+            f.forEachIndexed { i, t -> for (y in 0 until 100) for (x in 0 until 90) o.set(i * 94 + x, y, t.get(20 + x, 30 + y)) }
+            save(o, 6, "frames.png")
+        }
 
         // 식물 넷 × 여섯 단계(0, 0.2, 0.4, 0.6, 0.8, 1)
         val plants = Pix(6 * 30, 4 * 52)

@@ -121,7 +121,7 @@ fun ActivityScreen(vm: ActivityViewModel, onBack: () -> Unit) {
                             modifier = Modifier.padding(start = 10.dp))
                     }
                     Milestones.next(total)?.let { n ->
-                        Text(stringResource(R.string.act_screen_next, n.hours, Text.duration(ctx, n.leftSec)),
+                        Text(stringResource(R.string.act_screen_next, androidx.compose.ui.res.pluralStringResource(R.plurals.milestone_hours, n.hours, n.hours), Text.duration(ctx, n.leftSec)),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     val reached = Milestones.reached(total)

@@ -268,11 +268,11 @@
     <string name="home_welcome_back">Welcome back. Your plant waited for you.</string>
     <string name="home_db_error">Couldn\'t load your records. Please reopen the app. If it keeps happening, you can bring in a backup file from Settings.</string>
     <!-- Milestones and look-back (redesign 2026-12-02): name what built up. Never compare with last time or say what went down -->
-    <string name="milestone_title">%1$s · %2$d hours</string>
-    <string name="milestone_body">You\'ve spent %2$d hours with %1$s.</string>
-    <string name="milestone_next">Next up: %1$d hours.</string>
+    <string name="milestone_title">%1$s · %2$s</string>
+    <string name="milestone_body">You\'ve spent %2$s with %1$s.</string>
+    <string name="milestone_next">Next up: %1$s.</string>
     <string name="milestone_ok">Nice</string>
-    <string name="milestone_next_line">%1$s · %3$s to %2$d hours</string>
+    <string name="milestone_next_line">%1$s · %3$s to %2$s</string>
     <string name="recap_title">Look back</string>
     <string name="recap_week">Week</string>
     <string name="recap_month">Month</string>
@@ -290,7 +290,7 @@
         <item quantity="other">%d sessions</item>
     </plurals>
     <string name="recap_milestones">Milestones reached</string>
-    <string name="recap_milestone_line">%1$s · %2$d hours</string>
+    <string name="recap_milestone_line">%1$s · %2$s</string>
     <string name="recap_by_activity">Where the time went</string>
     <string name="recap_best_day">Longest day: %1$s, %2$s</string>
     <string name="recap_longest">Longest stretch: %1$s</string>
@@ -318,7 +318,7 @@
     <string name="after_skip">Skip</string>
     <string name="after_save">Save</string>
     <string name="act_screen_total">%1$s in all</string>
-    <string name="act_screen_next">%2$s to %1$d hours</string>
+    <string name="act_screen_next">%2$s to %1$s</string>
     <string name="act_screen_reached">Milestones</string>
     <string name="act_screen_reached_h">%1$d h</string>
     <string name="act_screen_then_now">Then and now</string>
@@ -378,4 +378,9 @@
     <string name="set_privacy_link">Privacy policy</string>
     <string name="widget_terrace_label">Terrace</string>
     <string name="widget_terrace_desc">My terrace. %1$s. Tap to open the app.</string>
+    <!-- 이정표 시간(1 hour / 5 hours) -->
+    <plurals name="milestone_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
 </resources>

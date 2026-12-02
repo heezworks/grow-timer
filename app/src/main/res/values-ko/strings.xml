@@ -249,11 +249,11 @@
     <string name="home_welcome_back">다시 왔네요. 식물은 그대로 기다리고 있었어요.</string>
     <string name="home_db_error">기록을 불러오지 못했어요. 앱을 다시 열어 주세요. 계속 안 되면 설정에서 백업 파일을 가져올 수 있어요.</string>
     <!-- 이정표와 돌아보기(재설계 2026-12-02): 쌓인 것을 알려 준다. 지난번과 견주거나 줄어든 것을 말하지 않는다 -->
-    <string name="milestone_title">%1$s · %2$d시간</string>
-    <string name="milestone_body">어느새 %1$s %2$d시간을 함께 보냈어요.</string>
-    <string name="milestone_next">다음은 %1$d시간이에요.</string>
+    <string name="milestone_title">%1$s · %2$s</string>
+    <string name="milestone_body">어느새 %1$s %2$s을 함께 보냈어요.</string>
+    <string name="milestone_next">다음은 %1$s이에요.</string>
     <string name="milestone_ok">좋아요</string>
-    <string name="milestone_next_line">%1$s · %2$d시간까지 %3$s</string>
+    <string name="milestone_next_line">%1$s · %2$s까지 %3$s</string>
     <string name="recap_title">돌아보기</string>
     <string name="recap_week">주</string>
     <string name="recap_month">달</string>
@@ -270,7 +270,7 @@
         <item quantity="other">%d번</item>
     </plurals>
     <string name="recap_milestones">닿은 이정표</string>
-    <string name="recap_milestone_line">%1$s %2$d시간</string>
+    <string name="recap_milestone_line">%1$s %2$s</string>
     <string name="recap_by_activity">무엇과 보냈나</string>
     <string name="recap_best_day">가장 오래 머문 날: %1$s, %2$s</string>
     <string name="recap_longest">가장 긴 한 번: %1$s</string>
@@ -298,7 +298,7 @@
     <string name="after_skip">건너뛰기</string>
     <string name="after_save">남기기</string>
     <string name="act_screen_total">모두 %1$s</string>
-    <string name="act_screen_next">%1$d시간까지 %2$s</string>
+    <string name="act_screen_next">%1$s까지 %2$s</string>
     <string name="act_screen_reached">닿은 이정표</string>
     <string name="act_screen_reached_h">%1$d시간</string>
     <string name="act_screen_then_now">처음과 지금</string>
@@ -358,4 +358,7 @@
     <string name="set_privacy_link">개인정보처리방침</string>
     <string name="widget_terrace_label">테라스</string>
     <string name="widget_terrace_desc">내 테라스. %1$s. 누르면 앱이 열려요.</string>
+    <plurals name="milestone_hours">
+        <item quantity="other">%d시간</item>
+    </plurals>
 </resources>
