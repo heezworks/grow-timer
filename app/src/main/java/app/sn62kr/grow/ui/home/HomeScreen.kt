@@ -145,6 +145,8 @@ private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -
     val look by vm.look.collectAsStateWithLifecycle()
     val daySessions by vm.daySessions.collectAsStateWithLifecycle()
     val nextMilestone by vm.nextMilestone.collectAsStateWithLifecycle()
+    val together by vm.together.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.refreshTogether() }
     val recapPrompt by vm.recapPrompt.collectAsStateWithLifecycle()
     val chosen = selected?.takeIf { id -> active.any { it.id == id } } ?: active.firstOrNull()?.id
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -214,6 +216,15 @@ private fun HomeScreen(vm: HomeViewModel, pad: PaddingValues, onActivities: () -
                     Text(stringResource(R.string.milestone_next_line, a.name, n.hours, Text.duration(ctx, n.leftSec)),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
+                }
+                // 오늘 같은 활동을 한 사람 수(익명 합계). 셋 이상일 때만, 가짜 인원 없이
+                active.firstOrNull { it.id == chosen }?.let { a ->
+                    val key = if (a.iconKey in app.sn62kr.grow.net.Friends.ICONS) a.iconKey else "custom"
+                    together[key]?.takeIf { it >= 3 }?.let { n ->
+                        Text(stringResource(R.string.home_together, n, stringResource(app.sn62kr.grow.ui.friends.iconLabel(key))),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
+                    }
                 }
                 FlowRow(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(target == null, { vm.targetMin.value = null }, { Text(stringResource(R.string.home_target_none)) })

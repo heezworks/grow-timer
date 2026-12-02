@@ -156,8 +156,18 @@ class HomeViewModel(private val g: Graph) : ViewModel() {
 
     fun start() {
         val id = selectedId.value ?: activities.value.firstOrNull { !it.archived }?.id ?: return
-        viewModelScope.launch { g.timer.start(id, nameOf(id), targetMin.value?.times(60)) }
+        viewModelScope.launch {
+            g.timer.start(id, nameOf(id), targetMin.value?.times(60))
+            runCatching { g.friends.pushStatus(true, iconOf(id), todayMin()) } // 친구에게 "하는 중"(켰을 때만)
+        }
     }
+
+    private fun iconOf(id: String) = activities.value.firstOrNull { it.id == id }?.iconKey
+    private suspend fun todayMin() = (g.records.daySum(g.clock.today().toString()) / 60)
+
+    /** 오늘 같은 활동(아이콘)에 시간을 보낸 사람 수 — 셋 이상일 때만 보인다(적으면 초라하다, 보고서). 가짜 인원은 넣지 않는다. */
+    val together = MutableStateFlow<Map<String, Int>>(emptyMap())
+    fun refreshTogether() = viewModelScope.launch { together.value = runCatching { g.friends.tally() }.getOrDefault(emptyMap()) }
 
     fun pause(t: RunningTimer) = viewModelScope.launch { g.timer.pause(nameOf(t.activityId)) }
     fun resume(t: RunningTimer) = viewModelScope.launch { g.timer.resume(nameOf(t.activityId)) }
@@ -189,6 +199,7 @@ class HomeViewModel(private val g: Graph) : ViewModel() {
             val before = totalSec.value
             val actBefore = g.records.recordedSec(t.activityId)
             val s = g.timer.finish(sec) ?: return@launch
+            runCatching { g.friends.pushStatus(false, iconOf(t.activityId), todayMin()); g.friends.tallyIfDue(); refreshTogether() }
             // 이정표에 닿았으면 그것만 크게 보여 준다(보상 연출은 한 번에 하나, 탭 한 번 — 보고서 "넣지 않는 것")
             val m = hit(t.activityId, actBefore, s.durationSec)
             if (s.durationSec >= AFTER_MIN_SEC) after.value = AfterSession(s.id, t.activityId, nameOf(t.activityId), s.durationSec)

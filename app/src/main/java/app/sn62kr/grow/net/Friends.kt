@@ -42,12 +42,22 @@ data class FriendView(
     val pose: Pose,
     val acts: List<Triple<String, Int, Long>>, // 아이콘 키, 색 번호, 초
     val reviews: List<FriendReview> = emptyList(),
+    /** 친구가 꾸민 캐릭터(D73). 없거나 읽지 못하면 처음 캐릭터. */
+    val look: app.sn62kr.grow.core.pixel.Look = app.sn62kr.grow.core.pixel.Chibi.ME,
+    /** 지금 상태(하루 지나면 서버가 비운다). */
+    val status: FriendStatus? = null,
 )
+
+/** 친구의 지금 상태: 하는 중(아이콘) / 오늘 했다(분). */
+data class FriendStatus(val doing: Boolean, val icon: String?, val min: Int)
+
+/** 받은 응원: 누가(코드), 무엇(정해진 번호), 언제. */
+data class Cheer(val from: String, val kind: Int, val day: String)
 
 /** 친구의 후기 하나: 아이콘 키, 별, 줄 번호, 책 ID. */
 data class FriendReview(val icon: String, val stars: Int, val line: Int, val catalog: String?)
 
-data class FriendList(val me: String, val friends: List<FriendView>, val waiting: List<String>)
+data class FriendList(val me: String, val friends: List<FriendView>, val waiting: List<String>, val cheers: List<Cheer> = emptyList())
 
 /** 친구 기능의 앱 쪽(design.md 6절). 켜기 전에는 아무것도 보내지 않는다. */
 class Friends(private val api: FriendApi, private val records: Records, private val settings: SettingsStore, private val clock: Clock, private val reviews: Reviews? = null) {
@@ -98,6 +108,8 @@ class Friends(private val api: FriendApi, private val records: Records, private 
                 b["me"]!!.jsonPrimitive.content,
                 b["friends"]!!.jsonArray.mapNotNull { f -> parseFriend(f.jsonObject) },
                 b["waiting"]!!.jsonArray.map { it.jsonPrimitive.content },
+                b["cheers"]?.jsonArray?.mapNotNull { c -> runCatching { c.jsonObject.let { Cheer(it["from"]!!.jsonPrimitive.content, it["kind"]!!.jsonPrimitive.int, it["day"]!!.jsonPrimitive.content) } }.getOrNull() }
+                    ?.filter { it.kind in 0 until CHEERS } ?: emptyList(),
             )
         }
     }
@@ -108,6 +120,41 @@ class Friends(private val api: FriendApi, private val records: Records, private 
     suspend fun remove(code: String) = map(api.call("DELETE", "/v1/friends/$code", key())) { }
     suspend fun block(code: String) = map(api.call("POST", "/v1/blocks", key(), buildJsonObject { put("code", code) })) { }
     suspend fun report(code: String, reason: String) = map(api.call("POST", "/v1/reports", key(), buildJsonObject { put("code", code); put("reason", reason) })) { }
+
+    /** 응원: 정해진 여섯 가운데 하나. 친구 한 명에게 하루 한 번(다시 보내면 바뀐다). */
+    suspend fun cheer(code: String, kind: Int) = map(api.call("POST", "/v1/cheers", key(), buildJsonObject { put("code", code); put("kind", kind) })) { }
+
+    /** 지금 상태를 친구에게: 하는 중(아이콘) / 오늘 했다(분). 친구 기능을 켰을 때만. 실패해도 조용히 넘어간다. */
+    suspend fun pushStatus(doing: Boolean, iconKey: String?, todayMin: Int) {
+        val k = key() ?: return
+        api.call("PUT", "/v1/status", k, buildJsonObject {
+            put("s", if (doing) "doing" else "done")
+            iconKey?.let { put("icon", if (it in ICONS) it else "custom") }
+            put("min", todayMin.coerceIn(0, 1440))
+        })
+    }
+
+    /**
+     * 익명 합계("오늘 N명이 뜨개질했어요"): 오늘 시간을 보낸 활동의 아이콘(다섯까지)만, 하루 한 번. 기기 키 없음.
+     * 익명 신호 스위치를 따른다(같은 성격의 익명 집계).
+     */
+    suspend fun tallyIfDue() {
+        if (!settings.signal.first() || !api.enabled) return
+        val today = clock.today().toString()
+        if (settings.lastTallyDay.first() == today) return
+        val acts = records.allActivities.first().associateBy { it.id }
+        val icons = records.day(clock.today()).first().mapNotNull { acts[it.activityId] }.map(::iconFor).distinct().take(5)
+        if (icons.isEmpty()) return
+        val r = api.call("POST", "/v1/tally", null, buildJsonObject { put("day", today); put("icons", buildJsonArray { icons.forEach { add(JsonPrimitive(it)) } }) })
+        if (r is FriendApi.Res.Ok || r is FriendApi.Res.Limit) settings.setLastTallyDay(today)
+    }
+
+    /** 오늘 아이콘별 몇 대(모두가 같은 답). 못 받으면 빈 지도. */
+    suspend fun tally(): Map<String, Int> {
+        if (!api.enabled) return emptyMap()
+        val r = api.call("GET", "/v1/tally?day=${clock.today()}", null) as? FriendApi.Res.Ok ?: return emptyMap()
+        return runCatching { r.body["counts"]!!.jsonObject.mapValues { it.value.jsonPrimitive.int } }.getOrDefault(emptyMap())
+    }
 
     /** 하루 한 번 스냅숏(D59). 서버도 하루 1회만 받는다. */
     suspend fun uploadIfDue(): Boolean {
@@ -137,6 +184,7 @@ class Friends(private val api: FriendApi, private val records: Records, private 
             put("totalSec", records.totalSec.first().coerceAtMost(1_000_000_000))
             put("gardenSeed", settings.gardenSeed.first().toString())
             put("pose", Pose.of(lastAct?.iconKey).name.lowercase())
+            put("look", settings.look.first().encode()) // 캐릭터: 정해진 번호의 나열(D73)
             put("acts", buildJsonArray {
                 acts.filter { !it.archived }.sortedByDescending { perAct[it.id] ?: 0 }.take(12).forEach { a ->
                     add(buildJsonObject { put("icon", iconFor(a)); put("color", a.colorIndex.coerceIn(0, 11)); put("sec", (perAct[a.id] ?: 0).coerceAtMost(1_000_000_000)) })
@@ -159,7 +207,10 @@ class Friends(private val api: FriendApi, private val records: Records, private 
 
     private fun parseFriend(f: JsonObject): FriendView? {
         val code = f["code"]?.jsonPrimitive?.content ?: return null
-        val s = f["snapshot"] as? JsonObject ?: return FriendView(code, emptyMap(), 0, 0, Pose.REST, emptyList())
+        val status = (f["status"] as? JsonObject)?.let { o ->
+            runCatching { FriendStatus(o["s"]!!.jsonPrimitive.content == "doing", o["icon"]?.jsonPrimitive?.content?.takeIf { it in ICONS }, o["min"]?.jsonPrimitive?.int ?: 0) }.getOrNull()
+        }
+        val s = f["snapshot"] as? JsonObject ?: return FriendView(code, emptyMap(), 0, 0, Pose.REST, emptyList(), status = status)
         return runCatching {
             val last = LocalDate.parse(s["lastDay"]!!.jsonPrimitive.content)
             val days = s["days"]!!.jsonArray.map { it.jsonPrimitive.int }
@@ -171,6 +222,8 @@ class Friends(private val api: FriendApi, private val records: Records, private 
                 s["reviews"]?.jsonArray?.mapNotNull { r -> r.jsonObject.let { o ->
                     runCatching { FriendReview(o["icon"]!!.jsonPrimitive.content, o["stars"]!!.jsonPrimitive.int, o["line"]!!.jsonPrimitive.int, o["catalog"]?.jsonPrimitive?.content) }.getOrNull()
                 } } ?: emptyList(),
+                app.sn62kr.grow.core.pixel.Look.decode(s["look"]?.jsonPrimitive?.content),
+                status,
             )
         }.getOrNull()
     }
@@ -197,6 +250,8 @@ class Friends(private val api: FriendApi, private val records: Records, private 
     }
 
     companion object {
+        /** 응원 가짓수(서버와 같다). 글은 이 폰의 언어로 번호에서 다시 쓴다. */
+        const val CHEERS = 6
         val ICONS = setOf("reading", "instrument", "drawing", "knitting", "writing", "language", "study", "exercise", "cooking", "photo", "gardening", "coding", "custom", "default")
         fun isoWeek(d: LocalDate) = "%d-W%02d".format(d.get(IsoFields.WEEK_BASED_YEAR), d.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR))
 

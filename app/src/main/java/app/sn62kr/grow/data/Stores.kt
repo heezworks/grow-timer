@@ -114,6 +114,9 @@ class SettingsStore(private val ds: DataStore<Preferences>) {
     suspend fun setRecapSeen(weekFrom: String) = ds.edit { it[recapSeenKey] = weekFrom }
 
     // 신호의 예·아니오 칸에 쓸 것(D63 고침, 재설계 2026-12-02): 마지막으로 본 친구 수, 돌아보기를 연 주
+    private val lastTallyDayKey = stringPreferencesKey("lastTallyDay")
+    val lastTallyDay: Flow<String?> = ds.data.map { it[lastTallyDayKey] }
+    suspend fun setLastTallyDay(d: String) = ds.edit { it[lastTallyDayKey] = d }
     private val friendCountKey = intPreferencesKey("friendCount")
     private val recapOpenedWeekKey = stringPreferencesKey("recapOpenedWeek")
     val friendCount: Flow<Int> = ds.data.map { it[friendCountKey] ?: 0 }

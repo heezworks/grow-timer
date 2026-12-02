@@ -90,15 +90,15 @@ test("막으면 서로 사라지고 다시 맺을 수 없다. 끊기·신고·�
   } finally { s.stop() }
 })
 
-test("한도: 친구 20명, 읽기 하루 20회, 등록 IP당 하루 5회", async () => {
+test("한도: 친구 20명, 읽기 하루 40회, 등록 IP당 하루 5회", async () => {
   const s = await server()
   try {
     const keys = Array.from({ length: 5 }, key)
     for (const k of keys) assert.equal((await call(s.base, "POST", "/v1/devices", null, { key: k })).status, 200)
     assert.equal((await call(s.base, "POST", "/v1/devices", null, { key: key() })).status, 429, "여섯째 등록")
     const k = keys[0]
-    for (let i = 0; i < 20; i++) assert.equal((await call(s.base, "GET", "/v1/friends", k)).status, 200)
-    assert.equal((await call(s.base, "GET", "/v1/friends", k)).status, 429, "스물한째 읽기")
+    for (let i = 0; i < 40; i++) assert.equal((await call(s.base, "GET", "/v1/friends", k)).status, 200)
+    assert.equal((await call(s.base, "GET", "/v1/friends", k)).status, 429, "마흔한째 읽기")
   } finally { s.stop() }
 })
 
@@ -124,5 +124,38 @@ test("익명 신호는 기기 키 없이, 모양만 맞으면", async () => {
     assert.equal((await call(s.base, "POST", "/v1/signal", null, { installWeek: "2026-W48", daysActive: 2, flags: 5 })).status, 200)
     assert.equal((await call(s.base, "POST", "/v1/signal", null, { installWeek: "2026-W48", daysActive: 2, flags: 999 })).status, 400)
     assert.equal((await call(s.base, "POST", "/v1/signal", null, { installWeek: "2026-W48", daysActive: 2, flags: "1" })).status, 400)
+  } finally { s.stop() }
+})
+
+test("함께하기: 상태·응원은 친구 사이에만, 익명 합계는 키 없이", async () => {
+  const s = await server()
+  try {
+    const ka = key(), kb = key(), kc = key()
+    const a = (await call(s.base, "POST", "/v1/devices", null, { key: ka })).body.code
+    const b = (await call(s.base, "POST", "/v1/devices", null, { key: kb })).body.code
+    const c = (await call(s.base, "POST", "/v1/devices", null, { key: kc })).body.code
+    await call(s.base, "POST", "/v1/friends", ka, { code: b }); await call(s.base, "POST", "/v1/friends", kb, { code: a })
+    assert.equal((await call(s.base, "PUT", "/v1/status", ka, { s: "doing", icon: "knitting" })).status, 200)
+    assert.equal((await call(s.base, "PUT", "/v1/status", ka, { s: "doing", icon: "자유 글" })).status, 400)
+    assert.equal((await call(s.base, "POST", "/v1/cheers", kb, { code: a, kind: 2 })).status, 200)
+    assert.equal((await call(s.base, "POST", "/v1/cheers", kb, { code: a, kind: 9 })).status, 400)
+    assert.equal((await call(s.base, "POST", "/v1/cheers", kc, { code: a, kind: 1 })).status, 404, "친구가 아니면 응원 못 함")
+    const fa = (await call(s.base, "GET", "/v1/friends", ka)).body
+    assert.deepEqual(fa.cheers.map((x) => [x.from, x.kind]), [[b, 2]])
+    const fb = (await call(s.base, "GET", "/v1/friends", kb)).body
+    assert.equal(fb.friends[0].status.s, "doing"); assert.equal(fb.friends[0].status.icon, "knitting")
+    // 막으면 응원도 보이지 않는다
+    await call(s.base, "POST", "/v1/blocks", ka, { code: b })
+    assert.deepEqual((await call(s.base, "GET", "/v1/friends", ka)).body.cheers, [])
+
+    const today = new Date().toISOString().slice(0, 10)
+    assert.equal((await call(s.base, "POST", "/v1/tally", null, { day: today, icons: ["knitting", "reading", "knitting"] })).status, 200)
+    assert.equal((await call(s.base, "POST", "/v1/tally", null, { day: today, icons: ["<b>"] })).status, 400)
+    assert.equal((await call(s.base, "POST", "/v1/tally", null, { day: "2020-01-01", icons: ["reading"] })).status, 400)
+    const t = (await call(s.base, "GET", `/v1/tally?day=${today}`, null)).body
+    assert.deepEqual(t.counts, { knitting: 1, reading: 1 }) // 같은 아이콘 둘은 하나로
+    // 스냅숏의 캐릭터 번호: 정해진 모양만
+    assert.equal((await call(s.base, "PUT", "/v1/snapshot", kc, snap({ look: "0,13,1,2,0,0,0,1,7,1,0,10" }))).status, 200)
+    assert.equal((await call(s.base, "PUT", "/v1/snapshot", kb, snap({ look: "hello" }))).status, 400)
   } finally { s.stop() }
 })

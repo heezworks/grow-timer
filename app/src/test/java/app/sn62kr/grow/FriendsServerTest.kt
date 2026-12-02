@@ -5,6 +5,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.sn62kr.grow.core.draw.Pose
 import app.sn62kr.grow.net.FriendApi
 import app.sn62kr.grow.net.Friends
+import app.sn62kr.grow.net.FriendStatus
+import app.sn62kr.grow.net.Cheer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -56,7 +58,16 @@ class FriendsServerTest {
         assertEquals(90 * 60, seen.daily[LocalDate.of(2026, 11, 23)])
         assertTrue("활동 이름은 가지 않는다", b.snapshot().toString().contains("비밀 이름").not())
 
+        // 함께하기: 캐릭터, 지금 상태, 응원(정해진 번호만)
+        gb.settings.setLook(app.sn62kr.grow.core.pixel.Look(hair = app.sn62kr.grow.core.pixel.Hair.AFRO, hairColor = 3))
+        b.pushStatus(true, "instrument", 120)
+        assertTrue(b.cheer(codeA, 2) is Friends.Out.Ok)
+        val la = (a.list() as Friends.Out.Ok).v
+        assertEquals(FriendStatus(true, "instrument", 120), la.friends.single().status)
+        assertEquals(listOf(Cheer(codeB, 2, java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString())), la.cheers)
+
         assertTrue(a.block(codeB) is Friends.Out.Ok)
+        assertTrue((a.list() as Friends.Out.Ok).v.cheers.isEmpty()) // 막으면 응원도 보이지 않는다
         assertTrue((b.list() as Friends.Out.Ok).v.friends.isEmpty())
         a.disable(); b.disable()
     }

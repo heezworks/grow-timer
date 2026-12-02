@@ -351,4 +351,18 @@
     <string name="look_bottom">Bottoms</string>
     <string name="look_shorts">Bottoms color</string>
     <string name="look_shoe">Shoe color</string>
+    <!-- Together (redesign 2026-12-02): only set phrases travel -->
+    <string name="cheer_0">You\'re doing great</string>
+    <string name="cheer_1">I\'ll do mine too</string>
+    <string name="cheer_2">Nice!</string>
+    <string name="cheer_3">Take it slow</string>
+    <string name="cheer_4">Let\'s do it together</string>
+    <string name="cheer_5">Thank you</string>
+    <string name="fr_cheered">Cheer sent.</string>
+    <string name="fr_cheers_got">Cheers for you</string>
+    <string name="fr_cheer_line">%1$s · %2$s</string>
+    <string name="fr_status_doing">On %1$s right now</string>
+    <string name="fr_status_done">%1$s today</string>
+    <string name="icon_any">their own time</string>
+    <string name="home_together">%1$d people spent time on %2$s today</string>
 </resources>

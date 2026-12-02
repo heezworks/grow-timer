@@ -132,6 +132,10 @@ class FriendsViewModel(private val g: Graph) : ViewModel() {
     }
 
     fun weekStart() = g.weekStart()
+
+    fun cheer(code: String, kind: Int) = viewModelScope.launch {
+        messages.emit(if (g.friends.cheer(code, kind) is Friends.Out.Ok) R.string.fr_cheered else R.string.fr_failed)
+    }
 }
 
 /** 친구 탭(D59): 코드 주고받기, 친구의 테라스와 격자 보기, 끊기·막기·신고. 서버가 쉬면 이 화면만 쉰다. */
@@ -200,6 +204,17 @@ private fun FriendsList(vm: FriendsViewModel, l: FriendList) {
                 Button(onClick = { vm.add(input); input = "" }, enabled = input.length == 8) { Text(stringResource(R.string.fr_add)) }
             }
         }
+        // 받은 응원: 최근 사흘. 정해진 말만 오간다
+        if (l.cheers.isNotEmpty()) item {
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.fr_cheers_got), style = MaterialTheme.typography.titleSmall)
+                    l.cheers.take(10).forEach { c ->
+                        Text(stringResource(R.string.fr_cheer_line, c.from.chunked(4).joinToString(" "), stringResource(CHEER_TEXT[c.kind])), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
         if (l.waiting.isNotEmpty()) item {
             Text(stringResource(R.string.fr_waiting, l.waiting.joinToString(", ")), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -218,12 +233,18 @@ private fun FriendCard(vm: FriendsViewModel, f: FriendView) {
     var reportMenu by remember { mutableStateOf(false) }
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column {
-            SceneView(Garden.of(f.totalSec, f.gardenSeed), f.gardenSeed, f.pose, stringResource(R.string.fr_desc, f.code), Modifier.fillMaxWidth(), cropTop = 16, cropBottom = 10, slots = false)
+            SceneView(Garden.of(f.totalSec, f.gardenSeed), f.gardenSeed, f.pose, stringResource(R.string.fr_desc, f.code), Modifier.fillMaxWidth(),
+                look = f.look, cropTop = 16, cropBottom = 10, slots = false)
             Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(f.code.chunked(4).joinToString(" "), style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
                         modifier = Modifier.semantics { heading() })
                     Text(stringResource(R.string.fr_total, Text.duration(ctx, f.totalSec)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    f.status?.let { s ->
+                        val line = if (s.doing) stringResource(R.string.fr_status_doing, stringResource(iconLabel(s.icon)))
+                            else if (s.min > 0) stringResource(R.string.fr_status_done, Text.duration(ctx, s.min * 60L)) else null
+                        line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
+                    }
                 }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null) }
@@ -240,6 +261,10 @@ private fun FriendCard(vm: FriendsViewModel, f: FriendView) {
                 }
             }
             YearGridView(YearGrid.build(today.year, vm.weekStart(), f.daily, today), onDay = {}, modifier = Modifier.padding(start = 8.dp, bottom = 12.dp, top = 4.dp), cell = 10.dp)
+            // 응원: 정해진 여섯 가운데 하나(자유 글 없음, D59). 하루 한 번, 다시 누르면 바뀐다
+            androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(CHEER_TEXT.size) { k -> androidx.compose.material3.AssistChip(onClick = { vm.cheer(f.code, k) }, label = { Text(stringResource(CHEER_TEXT[k])) }) }
+            }
             // 고르기식 후기: 번호로 이 폰의 언어로 다시 쓴다. 책은 ID로 Open Library에서 제목을 받는다
             f.reviews.take(5).forEach { r ->
                 val color = f.acts.firstOrNull { it.first == r.icon }?.second ?: 0
