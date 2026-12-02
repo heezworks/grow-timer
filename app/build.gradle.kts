@@ -54,6 +54,8 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true // Robolectric이 문구·테마를 읽는다
+        // 스토어 스크린샷(StoreShotsTest): -Pstore=docs/store/shots
+        unitTests.all { t -> (project.findProperty("store") as String?)?.let { t.systemProperty("store.shots", rootProject.file(it).absolutePath) } }
     }
 }
 

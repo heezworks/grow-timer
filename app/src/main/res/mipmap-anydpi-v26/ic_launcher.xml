@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 임시 아이콘: 회벽 바탕에 테라코타 화분과 싹. 공개 이름이 정해지면 다시 그린다 -->
+<!-- 픽셀 아이콘(2026-12-02): 테라스의 화분 레몬나무. 그림은 core AppIcon이 만든다(./gradlew :core:test -Picon=app/src/main/res) -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/icon_bg" />
+    <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>

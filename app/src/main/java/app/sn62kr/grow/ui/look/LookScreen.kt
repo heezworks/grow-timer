@@ -106,7 +106,7 @@ fun LookScreen(vm: LookViewModel, onBack: () -> Unit) {
                     PixelImage(remember(l) { stage(l, Pose.BOOK) }, desc, Modifier.weight(1f).clip(RoundedCornerShape(8.dp)))
                 }
             }
-            item { Choices(R.string.look_hair, Hair.entries, l.hair) { vm.set(l.copy(hair = it)) } }
+            item { Choices(R.string.look_hair, Hair.entries, l) { vm.set(l.copy(hair = it)) } }
             item { Swatches(R.string.look_hair_color, Chibi.HAIRS.map { it.first }, l.hairColor) { vm.set(l.copy(hairColor = it)) } }
             item { Swatches(R.string.look_skin, Chibi.SKINS.map { it.first }, l.skin) { vm.set(l.copy(skin = it)) } }
             item { PreviewRow(R.string.look_headwear, Headwear.entries.map { l.copy(headwear = it) }, Headwear.entries.indexOf(l.headwear)) { vm.set(it) } }
@@ -123,17 +123,19 @@ fun LookScreen(vm: LookViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Choices(title: Int, hairs: List<Hair>, now: Hair, onPick: (Hair) -> Unit) {
-    // 머리 모양은 그 머리를 한 작은 캐릭터로 고른다(이름보다 빨리 알아본다)
-    val l = Look(hair = Hair.SHORT)
-    PreviewRow(title, hairs.map { l.copy(hair = it) }, hairs.indexOf(now)) { onPick(it.hair) }
+private fun Choices(title: Int, hairs: List<Hair>, now: Look, onPick: (Hair) -> Unit) {
+    // 머리 모양은 그 머리를 한 내 캐릭터로 고른다(이름보다 빨리 알아본다). 모자는 벗겨서 머리가 보이게
+    val l = now.copy(headwear = Headwear.NONE)
+    PreviewRow(title, hairs.map { l.copy(hair = it) }, hairs.indexOf(now.hair)) { onPick(it.hair) }
 }
 
 @Composable
 private fun PreviewRow(title: Int, options: List<Look>, selected: Int, onPick: (Look) -> Unit) {
     Column(Modifier.padding(top = 12.dp)) {
         Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 고른 것이 처음부터 보이게(뒤쪽 머리 모양을 고른 사람도)
+        LazyRow(state = androidx.compose.foundation.lazy.rememberLazyListState(maxOf(0, selected - 2)),
+            contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(options) { i, o ->
                 val on = i == selected
                 val label = stringResource(title) + " ${i + 1}"
@@ -152,7 +154,8 @@ private fun PreviewRow(title: Int, options: List<Look>, selected: Int, onPick: (
 private fun Swatches(title: Int, colors: List<Int>, selected: Int, onPick: (Int) -> Unit) {
     Column(Modifier.padding(top = 12.dp)) {
         Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        LazyRow(state = androidx.compose.foundation.lazy.rememberLazyListState(maxOf(0, selected - 3)),
+            contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             itemsIndexed(colors) { i, c ->
                 val on = i == selected
                 val label = stringResource(title) + " ${i + 1}"
