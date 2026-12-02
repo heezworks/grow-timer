@@ -1,6 +1,9 @@
 package app.sn62kr.grow.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import app.sn62kr.grow.ui.SceneView
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,7 +41,11 @@ import app.sn62kr.grow.ui.ColorDot
 import app.sn62kr.grow.ui.Text
 import kotlinx.coroutines.delay
 
-/** 타이머(spec 2-2). 시작을 누르고 폰을 내려놓는다. 앱을 나가도 실패·벌이 없다. */
+/**
+ * 타이머(spec 2-2). 시작을 누르고 폰을 내려놓는다. 앱을 나가도 실패·벌이 없다.
+ * 위에는 테라스: 캐릭터가 지금 그 활동을 하고 있다(재설계 2026-12-02 — 가장 오래 머무는 화면에 "작은 휴가"를).
+ * 멈춤이면 장면도 멈춘다.
+ */
 @Composable
 fun TimerScreen(vm: HomeViewModel, t: RunningTimer, pad: PaddingValues) {
     val all by vm.activities.collectAsStateWithLifecycle()
@@ -55,8 +62,16 @@ fun TimerScreen(vm: HomeViewModel, t: RunningTimer, pad: PaddingValues) {
     val target = t.targetSec?.let { it * 1000L }
     val countingDown = target != null && activeMs < target
 
+    val garden by vm.garden.collectAsStateWithLifecycle()
+    val look by vm.look.collectAsStateWithLifecycle()
+    val seed by vm.gardenSeed.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize().padding(pad)) {
+        garden?.let { gs ->
+            SceneView(gs, seed, vm.poseFor(t.activityId), stringResource(R.string.timer_scene_desc, a?.name ?: ""),
+                Modifier.fillMaxWidth(), look = look, cropTop = 30, cropBottom = 14, slots = false, animate = !t.isPaused)
+        }
     Column(
-        Modifier.fillMaxSize().padding(pad).padding(24.dp),
+        Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -64,10 +79,10 @@ fun TimerScreen(vm: HomeViewModel, t: RunningTimer, pad: PaddingValues) {
             ColorDot(a?.colorIndex ?: 0, 16.dp)
             Text(a?.name ?: "", style = MaterialTheme.typography.titleLarge)
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
-            Text.clock(if (countingDown) target!! - activeMs + 999 else activeMs),
-            style = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp, fontFeatureSettings = "tnum"),
+            Text.clock(if (countingDown && target != null) target - activeMs + 999 else activeMs),
+            style = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, fontFeatureSettings = "tnum"),
             textAlign = TextAlign.Center,
         )
         when {
@@ -81,7 +96,7 @@ fun TimerScreen(vm: HomeViewModel, t: RunningTimer, pad: PaddingValues) {
             Text(stringResource(R.string.timer_notify_hint), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(32.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { if (t.isPaused) vm.resume(t) else vm.pause(t) }, modifier = Modifier.weight(1f).height(56.dp)) {
                 Text(stringResource(if (t.isPaused) R.string.timer_resume else R.string.timer_pause))
@@ -90,6 +105,7 @@ fun TimerScreen(vm: HomeViewModel, t: RunningTimer, pad: PaddingValues) {
                 Text(stringResource(R.string.timer_finish))
             }
         }
+    }
     }
 
     when (val q = ask) {

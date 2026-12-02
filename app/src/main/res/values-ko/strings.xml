@@ -361,4 +361,5 @@
     <plurals name="milestone_hours">
         <item quantity="other">%d시간</item>
     </plurals>
+    <string name="timer_scene_desc">테라스에서 %1$s 하는 중</string>
 </resources>

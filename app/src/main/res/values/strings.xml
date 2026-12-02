@@ -383,4 +383,5 @@
         <item quantity="one">%d hour</item>
         <item quantity="other">%d hours</item>
     </plurals>
+    <string name="timer_scene_desc">On the terrace, doing %1$s</string>
 </resources>
