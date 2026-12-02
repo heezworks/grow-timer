@@ -48,7 +48,6 @@ import androidx.lifecycle.viewModelScope
 import app.sn62kr.grow.Graph
 import app.sn62kr.grow.R
 import app.sn62kr.grow.core.draw.Pose
-import app.sn62kr.grow.core.draw.SceneArt
 import app.sn62kr.grow.core.garden.Garden
 import app.sn62kr.grow.core.model.Activity
 import app.sn62kr.grow.core.model.Session

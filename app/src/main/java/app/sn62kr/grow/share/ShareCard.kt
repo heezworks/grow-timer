@@ -15,7 +15,6 @@ import app.sn62kr.grow.R
 import app.sn62kr.grow.core.draw.GridArt
 import app.sn62kr.grow.core.draw.GridPalette
 import app.sn62kr.grow.core.draw.Pose
-import app.sn62kr.grow.core.draw.SceneArt
 import app.sn62kr.grow.core.garden.Garden
 import app.sn62kr.grow.core.stats.YearGrid
 import app.sn62kr.grow.render.AndroidRenderer
