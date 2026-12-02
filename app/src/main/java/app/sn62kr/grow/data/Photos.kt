@@ -33,6 +33,15 @@ class Photos(val dir: File) {
 
     fun delete(name: String?) { if (name != null && SAFE.matches(name)) File(dir, name).delete() }
 
+    /**
+     * 어느 세션도 가리키지 않는 사진 파일을 지운다(세션을 지우거나, 사진을 바꾸거나, 가져오기에서 세션이 거절된 뒤 남은 것).
+     * 세션을 지운 직후에는 "되돌리기"가 같은 파일을 다시 가리키므로 [graceMs]보다 오래된 파일만. 지운 수를 돌려준다.
+     */
+    fun sweep(keep: Set<String>, nowMs: Long, graceMs: Long = 24 * 3600_000L): Int {
+        val files = dir.listFiles() ?: return 0
+        return files.count { f -> f.isFile && f.name !in keep && nowMs - f.lastModified() > graceMs && f.delete() }
+    }
+
     private fun decode(resolver: ContentResolver, uri: Uri): Bitmap? {
         if (Build.VERSION.SDK_INT >= 28) {
             // ImageDecoder는 사진의 회전(EXIF)을 맞춰 준다

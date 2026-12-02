@@ -7,6 +7,7 @@ import app.sn62kr.grow.data.BackupZip
 import app.sn62kr.grow.data.Records
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import app.sn62kr.grow.data.Photos
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -107,9 +108,18 @@ class BackupTest {
         val evil = Backup.decode(json.replace("${s.id}.jpg", "../../evil.jpg")) as Backup.Read.Ok
         assertEquals(null, evil.sessions.single().photo)
     }
+
+    @Test fun sweepRemovesOnlyOldOrphans() {
+        val dir = java.io.File(ctx.cacheDir, "sweep-${System.nanoTime()}").apply { mkdirs() }
+        val p = Photos(dir)
+        val now = System.currentTimeMillis(); val day = 24 * 3600_000L
+        fun f(n: String, age: Long) = java.io.File(dir, n).apply { writeText("x"); setLastModified(now - age) }
+        val kept = f("a.jpg", 3 * day); val orphanOld = f("b.jpg", 3 * day); val orphanNew = f("c.jpg", 60_000)
+        assertEquals(1, p.sweep(setOf("a.jpg"), now))
+        assertTrue(kept.exists()); assertTrue(!orphanOld.exists()); assertTrue(orphanNew.exists()) // 방금 지운 세션은 되돌릴 수 있다
+    }
 }
 
 class PresetLinesTest {
     @org.junit.Test fun linesMatchCount() = org.junit.Assert.assertEquals(app.sn62kr.grow.data.PresetLines.COUNT, app.sn62kr.grow.ui.review.LINES.size)
-
 }

@@ -132,5 +132,10 @@ class GrowApp : Application() {
         @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
         graph.follow(kotlinx.coroutines.GlobalScope)
         Friends.schedule(this)
+        // 주인 없는 사진 파일 정리(하루 지난 것만 — 되돌리기 때문에)
+        @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { graph.photos.sweep(graph.records.allPhotos().toSet(), System.currentTimeMillis()) }
+        }
     }
 }
